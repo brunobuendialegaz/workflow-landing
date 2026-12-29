@@ -1,0 +1,11 @@
+{
+  "page": {
+    "title": "Un día con mi asistente de IA",
+    "description": "Infraestructura personal de agentes de IA: un ThinkPad siempre encendido y un relevo entre modelos."
+  },
+  "laptop": {
+    "moment": "Alba",
+    "title": "Un ThinkPad, siempre encendido.",
+    "body": "Mientras el día empieza, el asistente ya está despierto en un portátil dedicado. Atiende desde el móvil y prepara el terreno antes de abrir el trabajo."
+  }
+}

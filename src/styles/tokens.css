@@ -1,0 +1,12 @@
+:root {
+  --ink: #f2efe9;
+  --ink-muted: #d6d2cb;
+  --sky-top: #0b1222;
+  --sky-bottom: #2d324c;
+  --sky-accent: #e8a87c;
+  --font-sans: system-ui, sans-serif;
+  --margin-x: clamp(1.25rem, 6vw, 5.5rem);
+  --margin-bottom: max(2rem, env(safe-area-inset-bottom));
+  --z-stage: -1;
+  --z-hud: 10;
+}

@@ -1,8 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import { scenes } from '../scenes/index.js';
+import { orderedSteps } from '../content/steps.js';
 import copy from '../content/es.json';
 import '../styles/scene-page.css';
+import '../styles/scene-steps.css';
 
 export function getStaticPaths() {
   return scenes.map((scene) => ({ params: { scene: scene.id }, props: { scene } }));
@@ -11,10 +13,12 @@ export function getStaticPaths() {
 const { scene } = Astro.props;
 const moments = copy.moments as Record<string, string>;
 const moment = moments[scene.id];
-const text = copy[scene.id];
+type SceneText = { title?: string; body?: string; steps?: readonly { id?: string; title?: string; body?: string }[] };
+const text = (copy as unknown as Record<string, SceneText>)[scene.id];
 if (!moment?.trim() || !text?.title?.trim() || !text?.body?.trim()) {
   throw new Error(`Falta texto obligatorio para la escena "${scene.id}" en src/content/es.json.`);
 }
+const steps = orderedSteps(scene, text);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
@@ -24,5 +28,15 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <p class="scene-moment">{moment}</p>
     <h1>{text.title}</h1>
     <p class="scene-body">{text.body}</p>
+    {steps.length > 0 && (
+      <ol class="scene-steps">
+        {steps.map((step, i) => (
+          <li>
+            <strong>{i + 1} · {step.title}</strong>
+            <span>{step.body}</span>
+          </li>
+        ))}
+      </ol>
+    )}
   </main>
 </Base>

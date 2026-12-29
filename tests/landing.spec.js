@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 // Literales a propósito: quien aprende debe romperlos y ver fallar la prueba.
 const H1 = 'Un ThinkPad, siempre encendido.';
 const H2 = 'Un resumen breve antes de empezar.';
+const H3 = 'Quien critica nunca es quien planificó.';
 const TAB_TITLE = 'Un día con mi asistente de IA';
 
 /** @param {import('@playwright/test').Page} page */
@@ -22,16 +23,18 @@ async function expectIdle(page) {
 }
 
 /** @param {import('@playwright/test').Page} page */
-async function expectTwoTitlesVisible(page) {
+async function expectTitlesVisible(page) {
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('h1')).toHaveText(H1);
-  await expect(page.locator('h2')).toHaveText(H2);
-  await page.locator('h2').scrollIntoViewIfNeeded();
-  await expect(page.locator('h2')).toBeVisible();
+  for (const [selector, text] of [['#summary h2', H2], ['#relay h2', H3]]) {
+    await page.locator(selector).scrollIntoViewIfNeeded();
+    await expect(page.locator(selector)).toBeVisible();
+    await expect(page.locator(selector)).toHaveText(text);
+  }
   const opacities = await page.evaluate(() =>
     [...document.querySelectorAll('[data-scene]')].map((s) => getComputedStyle(s).opacity)
   );
-  expect(opacities).toEqual(['1', '1']);
+  expect(opacities).toEqual(['1', '1', '1']);
 }
 
 /** @param {import('@playwright/test').Page} page @param {{ x: number, y: number, width: number, height: number }} clip */
@@ -88,7 +91,7 @@ test('?nowebgl=1&debug=1 cae al fallback CSS', async ({ page }) => {
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveClass(/has-canvas/);
   await expect(page.locator('html')).not.toHaveClass(/is-stepped/);
-  await expectTwoTitlesVisible(page);
+  await expectTitlesVisible(page);
   expect(errors).toEqual([]);
 });
 
@@ -107,7 +110,7 @@ test('sin WebGL2 cae al fallback CSS', async ({ page }) => {
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveClass(/has-canvas/);
   await expect(page.locator('html')).not.toHaveClass(/is-stepped/);
-  await expectTwoTitlesVisible(page);
+  await expectTitlesVisible(page);
   expect(errors).toEqual([]);
 });
 
@@ -158,9 +161,9 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
 
   await pressAndWait('ArrowDown', '#summary', '1.00');
   await pressAndWait('Home', '#laptop', '0.00');
-  await pressAndWait('End', '#summary', '1.00');
-  await pressAndWait('PageUp', '#laptop', '0.00');
-  await pressAndWait('Space', '#summary', '1.00');
+  await pressAndWait('End', '#relay', '2.00');
+  await pressAndWait('PageUp', '#summary', '1.00');
+  await pressAndWait('Space', '#relay', '2.00');
 
   await page.evaluate(() => {
     const button = document.createElement('button');
@@ -170,12 +173,44 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
     button.focus();
   });
   const busyNow = () => page.evaluate(() => document.documentElement.dataset.busy);
-  for (const key of ['ArrowUp', 'Space', 'Control+ArrowUp', 'Control+Space']) {
+  // En un botón solo se ignoran Espacio y Enter; las flechas siguen cambiando de escena.
+  for (const key of ['Space', 'Enter']) {
+    await page.keyboard.press(key);
+    expect(await busyNow()).toBe('false');
+  }
+  await expect(page).toHaveURL(/#relay$/);
+  await expect(hud).toContainText('forma 2.00');
+  await page.keyboard.press('ArrowUp');
+  await expect(html).toHaveAttribute('data-busy', 'true');
+  await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 6000 });
+  await expect(page).toHaveURL(/#summary$/);
+  await expect(hud).toContainText('forma 1.00');
+
+  // En un campo de formulario o editable no se mueve nada.
+  await page.evaluate(() => {
+    const input = document.createElement('input');
+    input.id = 'field';
+    document.body.append(input);
+    input.focus();
+  });
+  for (const key of ['ArrowDown', 'Space', 'End', 'Home', 'Enter', 'PageDown']) {
     await page.keyboard.press(key);
     expect(await busyNow()).toBe('false');
   }
   await expect(page).toHaveURL(/#summary$/);
-  await expect(hud).toContainText('forma 1.00');
+
+  await page.evaluate(() => {
+    const editable = document.createElement('div');
+    editable.contentEditable = 'true';
+    editable.id = 'editable';
+    document.body.append(editable);
+    editable.focus();
+  });
+  for (const key of ['ArrowDown', 'Space', 'End']) {
+    await page.keyboard.press(key);
+    expect(await busyNow()).toBe('false');
+  }
+  await expect(page).toHaveURL(/#summary$/);
   expect(errors).toEqual([]);
 });
 
@@ -192,7 +227,7 @@ test('./?debug=1#summary arranca en summary', async ({ page }) => {
   const opacities = await page.evaluate(() =>
     [...document.querySelectorAll('[data-scene]')].map((s) => s.style.opacity)
   );
-  expect(opacities).toEqual(['0', '1']);
+  expect(opacities).toEqual(['0', '1', '0']);
   expect(errors).toEqual([]);
 });
 
@@ -239,9 +274,11 @@ test.describe('con reduced motion', () => {
     await expect(html).toHaveClass(/has-canvas/);
     await expect(html).not.toHaveClass(/is-stepped/);
     await expect(hud).toContainText('forma 0.00');
-    await expectTwoTitlesVisible(page);
+    await expectTitlesVisible(page);
 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(hud).toContainText('forma 2.00');
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('#summary').offsetTop));
     await expect(hud).toContainText('forma 1.00');
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(hud).toContainText('forma 0.00');
@@ -262,7 +299,7 @@ test('reduced motion en caliente quita y recupera el modo pasos', async ({ page 
   await expect(html).not.toHaveClass(/is-stepped/);
   expect(await html.getAttribute('data-busy')).toBeNull();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(hud).toContainText('forma 1.00');
+  await expect(hud).toContainText('forma 2.00');
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(hud).toContainText('forma 0.00');
 
@@ -296,12 +333,12 @@ test('webglcontextlost quita has-canvas e is-stepped y deja todo visible', async
     opacities: [...document.querySelectorAll('[data-scene]')].map((s) => getComputedStyle(s).opacity),
   }));
   expect(state.busy).toBe(false);
-  expect(state.opacities).toEqual(['1', '1']);
-  await expectTwoTitlesVisible(page);
+  expect(state.opacities).toEqual(['1', '1', '1']);
+  await expectTitlesVisible(page);
   expect(errors).toEqual([]);
 });
 
-test('reduced motion: el cielo de laptop y summary tiene colores distintos', async ({ page }) => {
+test('reduced motion: los cielos de laptop, summary y relay se distinguen', async ({ page }) => {
   // Si fallase, la paleta de la escena no llegaría al cielo o el scroll no la cambiaría.
   const errors = trackErrors(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -310,10 +347,14 @@ test('reduced motion: el cielo de laptop y summary tiene colores distintos', asy
   await expect(hud).toContainText('forma 0.00');
   const clip = { x: 480, y: 24, width: 80, height: 48 };
   const laptop = await meanColor(page, clip);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#summary').offsetTop));
   await expect(hud).toContainText('forma 1.00');
   const summary = await meanColor(page, clip);
-  const diff = Math.hypot(laptop[0] - summary[0], laptop[1] - summary[1], laptop[2] - summary[2]);
-  expect(diff).toBeGreaterThan(60);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(hud).toContainText('forma 2.00');
+  const relay = await meanColor(page, clip);
+  const diff = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  expect(diff(laptop, summary)).toBeGreaterThan(60);
+  expect(diff(summary, relay)).toBeGreaterThanOrEqual(30);
   expect(errors).toEqual([]);
 });

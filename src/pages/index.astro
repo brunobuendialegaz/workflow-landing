@@ -2,17 +2,21 @@
 import Base from '../layouts/Base.astro';
 import SceneIndex from '../components/SceneIndex.astro';
 import { scenes, slots } from '../scenes/index.js';
+import { orderedSteps } from '../content/steps.js';
 import copy from '../content/es.json';
 import '../styles/scenes.css';
+import '../styles/scene-steps.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const moments = copy.moments as Record<string, string>;
+type SceneText = { title?: string; body?: string; steps?: readonly { id?: string; title?: string; body?: string }[] };
+const texts = copy as unknown as Record<string, SceneText>;
 
 for (const scene of scenes) {
   if (!slots.includes(scene.id)) {
     throw new Error(`La escena "${scene.id}" no está en slots de src/scenes/index.js.`);
   }
-  const text = copy[scene.id];
+  const text = texts[scene.id];
   if (!text?.title?.trim() || !text?.body?.trim()) {
     throw new Error(
       `Falta texto obligatorio (title o body) en src/content/es.json para la escena "${scene.id}".`
@@ -25,14 +29,18 @@ for (const slot of slots) {
   }
 }
 
-const entries = scenes.map((scene) => ({ scene, text: copy[scene.id] }));
+const entries = scenes.map((scene) => ({
+  scene,
+  text: texts[scene.id],
+  steps: orderedSteps(scene, texts[scene.id]),
+}));
 ---
 
 <Base title={copy.page.title} description={copy.page.description} sky={scenes[0].sky}>
   <div class="stage" data-stage aria-hidden="true"></div>
   <main>
     {
-      entries.map(({ scene, text }, index) => (
+      entries.map(({ scene, text, steps }, index) => (
         <section
           class="scene"
           id={scene.id}
@@ -44,9 +52,39 @@ const entries = scenes.map((scene) => ({ scene, text: copy[scene.id] }));
             <p class="scene-moment">{moments[scene.id]}</p>
             {index === 0 ? <h1 id={`title-${scene.id}`}>{text.title}</h1> : <h2 id={`title-${scene.id}`}>{text.title}</h2>}
             <p class="scene-body">{text.body}</p>
-            <a class="scene-more" href={`${base}${scene.id}/`} aria-describedby={`title-${scene.id}`}>
-              {copy.ui.more}
-            </a>
+            {steps.length > 0 && (
+              <ol class="scene-steps" data-cycle-steps>
+                {steps.map((step, i) => (
+                  <li>
+                    <strong>{i + 1} · {step.title}</strong>
+                    <span>{step.body}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div class="scene-actions">
+              <a class="scene-more" href={`${base}${scene.id}/`} aria-describedby={`title-${scene.id}`}>
+                {copy.ui.more}
+              </a>
+              {scene.cycle && (
+                <button
+                  type="button"
+                  class="scene-pause"
+                  data-cycle-pause
+                  aria-pressed="false"
+                  aria-label={copy.ui.pause}
+                  title={copy.ui.pause}
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <g class="icon-pause">
+                      <rect x="4" y="3" width="2.6" height="10" rx="0.6" />
+                      <rect x="9.4" y="3" width="2.6" height="10" rx="0.6" />
+                    </g>
+                    <path class="icon-play" d="M5 3.2v9.6L12.5 8z" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
         </section>
       ))

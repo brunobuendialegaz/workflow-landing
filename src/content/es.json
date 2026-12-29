@@ -7,7 +7,8 @@
   "ui": {
     "indexLabel": "Franjas del día",
     "more": "Más información",
-    "back": "Volver"
+    "back": "Volver",
+    "pause": "Pausar animación"
   },
   "moments": {
     "laptop": "Alba",
@@ -24,5 +25,15 @@
   "summary": {
     "title": "Un resumen breve antes de empezar.",
     "body": "Reúne en un solo mensaje lo importante de estudios, correo, agenda y actualidad. Sin ruido ni pestañas abiertas: solo lo que necesita atención hoy."
+  },
+  "relay": {
+    "title": "Quien critica nunca es quien planificó.",
+    "body": "Un modelo coordina y pasa la tarea de mano en mano.",
+    "steps": [
+      { "id": "planner", "title": "Planificar", "body": "Traza el camino antes de tocar nada." },
+      { "id": "critic", "title": "Criticar", "body": "Otro modelo busca los fallos del plan." },
+      { "id": "writer", "title": "Escribir", "body": "Convierte el plan corregido en código." },
+      { "id": "reviewer", "title": "Revisar", "body": "Comprueba el resultado antes de darlo por bueno." }
+    ]
   }
 }

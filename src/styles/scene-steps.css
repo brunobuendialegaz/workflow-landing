@@ -1,0 +1,198 @@
+/* Pasos y botón de pausa: solo se animan cuando hay motor y movimiento (html.is-stepped). */
+.scene-steps {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene-steps li {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: clamp(0.82rem, 1.55dvh, 0.92rem);
+  line-height: 1.35;
+  transition:
+    opacity 0.5s,
+    background 0.5s,
+    border-color 0.5s,
+    box-shadow 0.5s;
+}
+
+.scene-steps strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.scene-steps span {
+  color: var(--ink-muted);
+}
+
+html.is-stepped .scene-steps li {
+  opacity: 0.75;
+}
+
+html.is-stepped .scene-steps li strong,
+html.is-stepped .scene-steps li span {
+  color: var(--ink);
+}
+
+/* Tarjeta activa: cristal muy tenue (25 %) y resplandor blanco apenas visible (10 %). */
+html.is-stepped .scene-steps li {
+  --step-glass: 0.25;
+  --step-glow: 0.1;
+}
+
+html.is-stepped .scene-steps li[data-active],
+html.is-stepped .scene-steps[data-cycle-rest] li {
+  opacity: 1;
+  background: rgb(255 255 255 / calc(var(--step-glass) * 12%));
+  border-color: rgb(255 255 255 / calc(var(--step-glass) * 45%));
+  -webkit-backdrop-filter: blur(calc(var(--step-glass) * 10px));
+  backdrop-filter: blur(calc(var(--step-glass) * 10px));
+  box-shadow: 0 0 26px rgb(255 255 255 / calc(var(--step-glow) * 30%));
+}
+
+.scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.scene-actions .scene-more {
+  margin-top: 0;
+}
+
+.scene-pause {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+html.is-stepped .scene-pause {
+  display: inline-flex;
+}
+
+.scene-pause svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+
+.scene-pause .icon-play,
+.scene-pause[aria-pressed='true'] .icon-pause {
+  display: none;
+}
+
+.scene-pause[aria-pressed='true'] .icon-play {
+  display: inline;
+}
+
+.scene-pause:hover {
+  border-color: var(--sky-accent);
+  color: var(--sky-accent);
+}
+
+.scene-pause:focus-visible {
+  outline: 2px solid var(--sky-accent);
+  outline-offset: 2px;
+}
+
+.scene-pause[aria-pressed='true'] {
+  border-color: var(--sky-accent);
+}
+
+/* Escritorio en columnas: la columna de texto se ensancha un poco para que quepa cada paso. */
+@media (min-aspect-ratio: 1/1) and (min-width: 40rem) {
+  .scene:has(.scene-steps) {
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  }
+
+  .scene:has(.scene-steps) .scene-text h1,
+  .scene:has(.scene-steps) .scene-text h2 {
+    margin-bottom: 0.5rem;
+    font-size: clamp(1.65rem, min(3.4vw, 5.6dvh), 2.75rem);
+  }
+
+  .scene:has(.scene-steps) .scene-body {
+    font-size: clamp(0.9rem, 1.8dvh, 1rem);
+  }
+
+  .scene:has(.scene-steps) .scene-steps {
+    margin-top: 0.75rem;
+  }
+
+  .scene:has(.scene-steps) .scene-steps li {
+    padding: 0.35rem 0.7rem;
+    font-size: clamp(0.82rem, 1.55dvh, 0.92rem);
+  }
+
+  .scene:has(.scene-steps) .scene-actions {
+    margin-top: 0.75rem;
+  }
+}
+
+/* Móvil en una columna: un punto cada vez, centrado y compacto. */
+@media (max-width: 39.99rem) {
+  .scene:has(.scene-steps) .scene-moment {
+    margin-bottom: 0.5rem;
+  }
+
+  .scene:has(.scene-steps) .scene-text h1,
+  .scene:has(.scene-steps) .scene-text h2 {
+    margin-bottom: 0.4rem;
+    font-size: clamp(1.4rem, 5.5vw, 1.9rem);
+  }
+
+  .scene:has(.scene-steps) .scene-body {
+    font-size: 0.9rem;
+  }
+
+  .scene:has(.scene-steps) .scene-steps {
+    margin-top: 0.5rem;
+  }
+
+  .scene:has(.scene-steps) .scene-steps li {
+    padding: 0.35rem 0.7rem;
+    font-size: clamp(0.82rem, 3.6vw, 0.95rem);
+    text-align: center;
+  }
+
+  .scene:has(.scene-steps) .scene-actions {
+    justify-content: center;
+    margin-top: 0.5rem;
+  }
+}
+
+/* Una tarjeta cada vez: en retrato, en columnas estrechas y en apaisado bajo. */
+@media (max-aspect-ratio: 1/1), (max-width: 39.99rem), (max-height: 32rem) {
+  html.is-stepped .scene-steps li {
+    grid-area: 1 / 1;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html.is-stepped .scene-steps[data-cycle-rest] li {
+    opacity: 0;
+  }
+
+  html.is-stepped .scene-steps li[data-active] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

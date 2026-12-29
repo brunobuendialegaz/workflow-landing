@@ -1,14 +1,17 @@
 import { test, expect } from '@playwright/test';
 
-const PAGES = ['#laptop', '#summary', 'laptop/', 'summary/'];
+const PAGES = ['#laptop', '#summary', '#relay', 'laptop/', 'summary/', 'relay/'];
 const SIZES = [
   { width: 1280, height: 720 },
+  { width: 960, height: 540 },
+  { width: 844, height: 390 },
   { width: 390, height: 700 },
   { width: 375, height: 560 },
 ];
 const CONTENT = '[data-figure], .scene-text > *, .scene-page > *';
 
 test('la marca sale en todas las páginas sin pisar el texto ni la figura', async ({ page }) => {
+  test.setTimeout(90000);
   for (const size of SIZES) {
     await page.setViewportSize(size);
     for (const path of PAGES) {

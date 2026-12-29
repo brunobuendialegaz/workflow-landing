@@ -22,11 +22,15 @@ function isZoomed() {
 }
 
 /** @param {EventTarget | null} target @returns {boolean} */
-function isInteractive(target) {
+function isField(target) {
   if (!(target instanceof Element)) return false;
-  return Boolean(
-    target.closest('button,input,select,textarea,summary,[contenteditable],[role="button"]')
-  );
+  return Boolean(target.closest('input,select,textarea,[contenteditable]'));
+}
+
+/** @param {EventTarget | null} target @returns {boolean} */
+function isButton(target) {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest('button,summary,[role="button"]'));
 }
 
 /**
@@ -122,9 +126,10 @@ export function createInput({ getActiveSection, isBusy, count, onStep, onGoTo })
     if (event.defaultPrevented || event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'Tab') return;
-    if (isInteractive(event.target)) return;
+    if (isField(event.target)) return;
 
     const isSpace = event.key === ' ' || event.code === 'Space';
+    if (isButton(event.target) && (isSpace || event.key === 'Enter')) return;
     if (event.shiftKey && !isSpace) return;
 
     /** @type {1 | -1 | 0} */

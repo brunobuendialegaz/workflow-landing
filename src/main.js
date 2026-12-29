@@ -8,6 +8,7 @@ import { createInput } from './ui/input.js';
 import { createSceneView, sceneFromHash } from './ui/scenes-view.js';
 import { createSceneIndex } from './ui/scene-index.js';
 import { readStage } from './ui/stage.js';
+import { createControls } from './ui/controls.js';
 import { createStepper } from './steps/transition.js';
 import { createLoop } from './loop.js';
 import { createHud } from './debug.js';
@@ -38,13 +39,7 @@ function start() {
   const pointer = createPointer();
   const stepper = createStepper(scenes.length, 0);
   const view = createSceneView(sectionEls, sceneIds);
-  /** @type {number[]} */
-  const scenePose = [];
-  let poseTotal = 0;
-  for (const scene of scenes) {
-    scenePose.push(poseTotal);
-    poseTotal += scene.poses.length;
-  }
+  const controls = createControls(sectionEls);
   /** @type {ReturnType<typeof createLoop> | null} */
   let loop = null;
   let stepped = false;
@@ -53,6 +48,7 @@ function start() {
   /** @param {() => boolean} move @returns {boolean} */
   function startStep(move) {
     if (!move()) return false;
+    controls.unpause();
     if (stepped) root.dataset.busy = 'true';
     sceneBar?.select(sceneIds[stepper.snapshot().to]);
     return true;
@@ -74,6 +70,7 @@ function start() {
     stepper.jumpTo(dest);
     sceneBar?.select(sceneIds[stepper.snapshot().to]);
     input.setEnabled(false);
+    controls.clear();
     view.setStepped(false);
     loop?.measure();
     view.scrollToScene(dest);
@@ -92,10 +89,12 @@ function start() {
     /** @param {number} index */
     const syncHash = (index) => history.replaceState(null, '', `${location.pathname}${location.search}#${sceneIds[index]}`);
     loop = createLoop({
-      gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, scenePose,
+      gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, scenes,
       getMotion: () => motion,
       isStepped: () => stepped,
+      isPaused: controls.isPaused,
       onSettle: syncHash,
+      onCycle: controls.setCycle,
       onFrame: (now, pts, form) => hud?.tick(now, pts, form),
       onStatic: (pts, form) => hud?.status(`estático · ${pts} pts`, form),
     });
@@ -172,6 +171,7 @@ function start() {
       pointer.destroy();
       leaveSteps(stepper.snapshot().to);
       input.destroy();
+      controls.destroy();
       view.destroy();
       root.classList.remove('has-canvas', 'is-zoomed');
       observer.disconnect();
@@ -187,6 +187,7 @@ function start() {
   } catch (error) {
     leaveSteps(sceneFromHash(sceneIds, location.hash));
     input.destroy();
+    controls.destroy();
     view.destroy();
     pointer.destroy();
     canvas.remove();

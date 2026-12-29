@@ -1,5 +1,6 @@
 import laptop from './laptop.js';
 import summary from './summary.js';
+import relay from './relay.js';
 
 /**
  * Colores del cielo de una escena, en hexadecimal.
@@ -17,15 +18,47 @@ import summary from './summary.js';
  */
 
 /**
+ * Ciclo de animación continua de una escena.
+ * @typedef {object} CycleConfig
+ * @property {readonly string[]} ids  Orden de los pasos; su longitud es cuántos hay
+ * @property {number} stepDuration  Segundos por paso
+ * @property {number} restDuration  Segundos de reposo al final de la vuelta
+ */
+
+/**
+ * Estado del ciclo en un instante (lo calcula steps/cycle.js).
+ * @typedef {object} CycleState
+ * @property {number} step  Paso activo (0..n-1), -1 en reposo
+ * @property {boolean} rest  Toda la figura encendida y sin cometa ni anillo
+ * @property {'out' | 'back' | 'rest'} phase
+ * @property {number} travel  Avance 0..1 por la ruta
+ * @property {1 | -1} direction  Ida centro→nodo (+1) o vuelta (-1)
+ * @property {number} comet  Brillo del cometa 0..1
+ * @property {number} ring  Brillo del anillo 0..1
+ * @property {number} ringAngle  Giro del anillo en radianes
+ * @property {number} nodeGain  Brillo de nodos e hilos 0..1
+ */
+
+/**
+ * Puntos vivos opcionales de una escena: brillo, cometa, anillo...
+ * Escribe hasta MAX_LIVE_POINTS puntos (x, y, z, intensidad 0..1) en `out`.
+ * @typedef {(out: Float32Array, input: { cycle: CycleState, mobile: boolean }) => number} LiveFn
+ */
+
+/**
  * Contrato de una escena.
  * @typedef {object} Scene
  * @property {string} id
  * @property {SkyColors} sky
  * @property {readonly PoseFn[]} poses
+ * @property {CycleConfig} [cycle]
+ * @property {LiveFn} [live]
  */
 
 // Franjas del día en orden. Para añadir o quitar una, edita solo esto.
 export const slots = ['laptop', 'summary', 'request', 'relay', 'rules', 'care'];
 
 // Única lista de escenas; el orden lo marca slots.
-export const scenes = [laptop, summary].sort((a, b) => slots.indexOf(a.id) - slots.indexOf(b.id));
+/** @type {Scene[]} */
+const list = [laptop, summary, relay];
+export const scenes = list.sort((a, b) => slots.indexOf(a.id) - slots.indexOf(b.id));

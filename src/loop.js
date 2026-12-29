@@ -1,6 +1,7 @@
-import { MAX_POINTS, mixFrame } from './engine/frame.js';
+import { MAX_POINTS, MAX_LIVE_POINTS, mixFrame } from './engine/frame.js';
 import { resizeCanvas } from './engine/gl.js';
 import { mixPalette } from './engine/palette.js';
+import { cycleState } from './steps/cycle.js';
 import { measureFrames } from './ui/measure.js';
 
 /**
@@ -14,10 +15,12 @@ import { measureFrames } from './ui/measure.js';
  * @property {ReturnType<typeof import('./ui/scenes-view.js').createSceneView>} view
  * @property {ReturnType<typeof import('./ui/pointer.js').createPointer>} pointer
  * @property {readonly import('./engine/palette.js').PaletteRgb[]} palettes
- * @property {readonly number[]} scenePose
+ * @property {readonly import('./scenes/index.js').Scene[]} scenes
  * @property {() => number} getMotion
  * @property {() => boolean} isStepped
+ * @property {() => boolean} isPaused
  * @property {(index: number) => void} onSettle
+ * @property {(sceneIndex: number, step: number, rest: boolean) => void} onCycle
  * @property {(now: number, count: number, form: number) => void} onFrame
  * @property {(count: number, form: number) => void} onStatic
  */
@@ -27,8 +30,8 @@ import { measureFrames } from './ui/measure.js';
  * @param {LoopOptions} options
  */
 export function createLoop({
-  gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, scenePose,
-  getMotion, isStepped, onSettle, onFrame, onStatic,
+  gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, scenes,
+  getMotion, isStepped, isPaused, onSettle, onCycle, onFrame, onStatic,
 }) {
   /** @type {import('./engine/frame.js').Frame[]} */
   let frames = [];
@@ -38,11 +41,22 @@ export function createLoop({
   let raf = 0;
   let lastTs = 0;
   let time = 0;
+  let cycleTime = 0;
+  let lastScene = -1;
   let assembly = getMotion() === 0 ? 1 : 0;
   let count = MAX_POINTS;
   let forma = 0;
   let dpr = 1;
   let aspect = 1;
+  const liveBuffer = new Float32Array(MAX_LIVE_POINTS * 4);
+
+  /** @type {number[]} */
+  const scenePose = [];
+  let poseTotal = 0;
+  for (const scene of scenes) {
+    scenePose.push(poseTotal);
+    poseTotal += scene.poses.length;
+  }
 
   function measure() {
     if (viewWidth && viewHeight) frames = measureFrames(sectionEls, { width: viewWidth, height: viewHeight });
@@ -59,6 +73,17 @@ export function createLoop({
       view.show(snap.textScene, snap.textOpacity);
       root.dataset.busy = snap.busy ? 'true' : 'false';
     }
+    const liveAlpha = snap.busy ? (snap.textScene === from ? snap.textOpacity : 0) : 1;
+    const textScene = scenes[snap.textScene];
+    const cycle = textScene.cycle
+      ? cycleState(motion === 0 ? 0 : cycleTime, textScene.cycle, motion === 0)
+      : null;
+    if (isStepped()) onCycle(snap.textScene, cycle ? cycle.step : -1, cycle ? cycle.rest : true);
+    let liveCount = 0;
+    const liveFn = textScene.live;
+    if (liveFn && cycle && liveAlpha > 0) {
+      liveCount = liveFn(liveBuffer, { cycle, mobile: viewWidth < 768 });
+    }
     return {
       time, motion, form: assembly, dpr, aspect,
       parallax: motion ? pointer.parallax : [0, 0],
@@ -67,6 +92,9 @@ export function createLoop({
       offset: fitted.offset, scale: fitted.scale, pointSize: fitted.pointSize, count: fitted.count,
       poseA: scenePose[from], poseB: scenePose[to], mix: snap.progress, seed: snap.seed,
       palette: mixPalette(palettes[from], palettes[to], snap.skyMix),
+      livePoints: liveCount > 0 ? liveBuffer : null,
+      liveCount,
+      liveAlpha: liveCount > 0 ? liveAlpha : 0,
     };
   }
 
@@ -88,12 +116,21 @@ export function createLoop({
     const rawDt = (now - lastTs) / 1000;
     lastTs = now;
     const dt = Math.min(rawDt, 0.05);
-    time += dt;
-    assembly = Math.min(1, assembly + dt / 2.6);
+    const paused = isPaused();
     const wasBusy = stepper.snapshot().busy;
     stepper.advance(Math.min(rawDt, 0.25));
     const snap = stepper.snapshot();
     if (wasBusy && !snap.busy) onSettle(snap.to);
+    if (!paused) {
+      time += dt;
+      assembly = Math.min(1, assembly + dt / 2.6);
+    }
+    if (!snap.busy && snap.to !== lastScene) {
+      cycleTime = 0;
+      lastScene = snap.to;
+    } else if (!paused && !snap.busy && assembly >= 1 && scenes[snap.to].cycle) {
+      cycleTime += dt;
+    }
     pointer.update(dt, now, time);
     draw();
     onFrame(now, count, forma);

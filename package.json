@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "check": "astro check && astro build",
     "icons": "node scripts/icons.js",
+    "logos": "node scripts/logos.js",
     "test:unit": "vitest run",
     "test": "vitest run && playwright test"
   },

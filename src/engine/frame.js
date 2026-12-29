@@ -1,4 +1,5 @@
 export const MAX_POINTS = 14000;
+export const MAX_LIVE_POINTS = 2048;
 
 /** @typedef {{ x: number, y: number, width: number, height: number }} Box */
 /** @typedef {{ width: number, height: number }} ViewSize */

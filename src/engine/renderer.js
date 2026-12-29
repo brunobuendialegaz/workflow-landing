@@ -24,6 +24,9 @@ import { createForeground } from './layers/foreground.js';
  * @property {number} mix         Avance lineal de poseA a poseB (0..1)
  * @property {number} seed        Número de paso: varía el dibujo de cada transición
  * @property {import('./palette.js').PaletteRgb} palette  Colores de la escena activa en RGB
+ * @property {Float32Array | null} livePoints  Puntos vivos del fotograma (o null)
+ * @property {number} liveCount  Cuántos puntos vivos escribir
+ * @property {number} liveAlpha  Opacidad de los puntos vivos (0..1)
  */
 
 /** @typedef {{ draw: (state: RenderState) => void }} Layer */

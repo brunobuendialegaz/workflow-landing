@@ -1,28 +1,34 @@
 # Arquitectura
 
-> Estado: **dos escenas; un toque lanza la transición** (tarea 04c). Lo marcado como (pendiente) aún no existe.
+> Estado: **tres escenas; un toque lanza la transición y `relay` tiene luz continua con pausa**
+> (tareas 04c y 05). Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
 puntos se deshacen, cambia el cielo, se forma la figura nueva y entra el texto. Las escenas describen
-qué forma y qué color tocan; el motor dibuja la mezcla. El texto ya está en el HTML antes de que corra
-nada.
+qué forma y qué color tocan y, si hace falta, puntos vivos para su animación; el motor dibuja la
+mezcla. El texto ya está en el HTML antes de que corra nada.
 
 ## Carpetas
 ```text
 src/
   brand/mark.js        dibujo y colores del logo (única copia)
   content/es.json      textos: `page` (con la marca), `moments` (nombre de cada franja), `ui` y uno por escena (clave = id)
-  scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene`
-  scenes/<id>.js       una escena: cielo, duración y formas
+  content/steps.js     ordena los pasos de una escena según `cycle.ids` y falla al compilar si no cuadran
+  scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene` (con `cycle` y `live`)
+  scenes/<id>.js       una escena: cielo, duración y formas (y `cycle` + `live` si tiene animación continua)
+  scenes/relay.js      datos del Cisne (coordenadas, ruta de cada rol, logos), `pose()` y ciclo de `relay`
+  scenes/relay-light.js  emisor genérico de luz viva: brillo de nodos, cometa y anillo (puro)
+  scenes/relay-logos.js  generado por `scripts/logos.js`: puntos enteros de los 4 logos
   scenes/shapes.js     azar con semilla y figuras reutilizables (línea, plano, anillo, mancha)
   engine/palette.js    colores de la escena a RGB 0..1 y mezcla de dos paletas
   engine/gl.js         contexto WebGL2, compilación de shaders y tamaño del lienzo
-  engine/frame.js      encaja la figura en el hueco que deja el CSS (función pura)
+  engine/frame.js      encaja la figura en el hueco que deja el CSS y define los topes de puntos
   engine/renderer.js   tipos RenderState / Layer, y orden de las capas
   engine/layers/       una capa por fichero: sky, stars, sea, cloud, foreground
   engine/shaders/      un .vert y un .frag por capa; point.frag se comparte entre las de puntos
   steps/transition.js  máquina de pasos: duración de cada fase y valores en cada instante (pura)
+  steps/cycle.js       estado puro del ciclo de una escena (`cycleState`: paso, ida/vuelta, reposo)
   steps/wheel.js       separa un gesto de rueda o panel táctil de su inercia (pura)
   ui/input.js          rueda, dedo y teclado → «una escena más» o «una menos»
   ui/scenes-view.js    qué texto se ve y qué escena pide el `#` de la dirección
@@ -30,28 +36,34 @@ src/
   ui/scene-index.js    barra de franjas: coloca la marca y sigue a la escena visible
   ui/stage.js          busca en el DOM el escenario, las secciones y sus figuras
   ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
-  ui/controls.js       (pendiente) pausa
-  styles/              tokens, base, scenes, brand, index-bar (la barra) y scene-page (las páginas)
+  ui/controls.js       pasos resaltados (`[data-cycle-steps]`) y botón de pausa (`[data-cycle-pause]`)
+  styles/              tokens, base, scenes, scene-steps (pasos y pausa), brand, index-bar y scene-page
   layouts/Base.astro   el <html> y <head> comunes, con la marca, los iconos y la miniatura
   components/Brand.astro       logo y nombre, en SVG en línea
   components/SceneIndex.astro  HTML de la barra de franjas
   pages/index.astro    genera la portada al compilar
   pages/[scene].astro  una página «Más información» por escena
   main.js              conecta las piezas y decide el modo (pasos o scroll normal)
-  loop.js              reloj, estado de cada fotograma y bucle de dibujo
+  loop.js              reloj, estado de cada fotograma, ciclo y bucle de dibujo
   debug.js             la pastilla de ?debug=1
 public/                iconos y miniatura para compartir (los genera scripts/icons.js)
+scripts/icons.js       `npm run icons`: crea public/ a partir de brand/mark.js
+scripts/logos.js       `npm run logos`: genera scenes/relay-logos.js desde scripts/logos/*.svg
+scripts/logos/         SVG de los logos (nota de atribución en NOTICE.md)
+scripts/skills.sh      skills de los agentes (no forma parte de la web)
 tests/
   brand.spec.js        la marca sale en todas las páginas sin tapar nada, y los iconos existen
   landing.spec.js      pruebas de la página (Playwright)
   scene-index.spec.js  pruebas de la barra y de las páginas
   transition.test.js   pruebas de steps/ (Vitest)
+  cycle.test.js        pruebas del reloj del ciclo (Vitest)
+  relay.test.js        figura, luz viva, logos, cielo y encaje (Vitest)
+  relay.spec.js        ciclo, pausa, teclado y preferencias en `relay` (Playwright)
+  relay-layout.spec.js encaje, logo legible y contraste en 7 tamaños (Playwright)
   scenes.test.js       el orden de las escenas sigue al de las franjas
 vitest.config.js       Vitest solo recoge tests/*.test.js
 playwright.config.js   configuración de Playwright (servidor y Chromium)
 .github/workflows/deploy.yml  publicación en GitHub Pages al hacer push a main
-scripts/icons.js       `npm run icons`: crea public/ a partir de brand/mark.js
-scripts/skills.sh      skills de los agentes (no forma parte de la web)
 ```
 
 ## Relaciones
@@ -63,13 +75,14 @@ en el navegador
                               │                              │ valores del instante
                        steps/wheel.js                        ▼
   DOM ◀─▶ ui/scenes-view.js, ui/measure.js ◀────────── loop.js ──▶ engine/renderer.js ─▶ <canvas>
-                                                             ▲
-                                                       ui/pointer.js
+  DOM ◀─▶ ui/controls.js (pasos y pausa)                    ▲  │
+                                                       ui/pointer.js └─ steps/cycle.js ─▶ scene.live
 ```
-`engine/` no conoce escenas concretas, `scenes/` no conoce el motor y `steps/` no toca el DOM. La
-lista y el orden de las capas viven en `engine/renderer.js`
+`engine/` no conoce escenas concretas, `scenes/` no conoce el motor ni `steps/` y `steps/` no toca el
+DOM. La lista y el orden de las capas viven en `engine/renderer.js`
 (decisión [008](decisiones/008-lista-de-capas.md)); añadir o quitar una es un fichero en `layers/` y
-una línea en esa lista.
+una línea en esa lista. La luz viva de `relay` usa el contrato opcional `live` y un segundo pase
+genérico en `cloud.js` (decisión [013](decisiones/013-animacion-en-escena.md)).
 
 ## Barra de franjas y páginas
 `scenes/index.js` guarda las seis franjas en orden (`slots`); la barra las pinta todas y solo enlaza
@@ -79,6 +92,8 @@ la franja activa y escribe `--mark-x/y/w/h`; el CSS desliza hasta ahí la marca 
 
 Astro compila `pages/[scene].astro` una vez por escena (`getStaticPaths`): es como una función que
 devuelve un HTML por cada elemento de la lista (decisión [011](decisiones/011-indice-y-paginas.md)).
+Si una escena tiene `cycle`, `content/steps.js` ordena sus pasos según `cycle.ids` y la compilación
+falla si falta o sobra alguno.
 
 ## La marca
 `layouts/Base.astro` pone `Brand.astro` en todas las páginas (como un `include` de cabecera). Los
@@ -92,10 +107,13 @@ números que se tocan están al principio de `styles/brand.css`: intensidad, dis
 2. Al cambiar el tamaño, `ui/measure.js` mide cada sección y `engine/frame.js` calcula dónde cabe su
    figura dentro de la caja `[data-figure]` que coloca el CSS.
 3. En cada fotograma `loop.js` avanza el reloj de la transición, pide a `transition.js` de qué escena
-   a cuál va y cuánto de cada cosa (forma, color, texto) y arma un `RenderState`.
+   a cuál va y cuánto de cada cosa (forma, color, texto) y arma un `RenderState`. Si la escena tiene
+   `cycle` y `live`, calcula su estado con `steps/cycle.js`, escribe los puntos vivos en un buffer
+   reutilizable y avisa a `ui/controls.js` del paso activo.
 4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sea` → `cloud` →
    `foreground` (las cuatro últimas con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
-   su VAO y lee solo los campos de `RenderState` que necesita.
+   su VAO y lee solo los campos de `RenderState` que necesita. `cloud` dibuja la mezcla de poses y,
+   si hay, un segundo pase de puntos vivos con el mismo shader.
 5. `ui/pointer.js` escucha `pointermove`, `pointerdown`, las sueltas y `blur`. Suaviza con `dt` el
    parallax y el empuje; si no hay puntero (o el ratón lleva 1,5 s quieto) vuelve a un balanceo
    automático lento.
@@ -103,7 +121,7 @@ números que se tocan están al principio de `styles/brand.css`: intensidad, dis
 ## De un toque a la figura
 ```text
 toque ─▶ se va el texto ─▶ una figura fluye hasta la otra mientras cambia el cielo ─▶ entra el texto
-                                                                             (unos 2,4 s)
+                                                                              (unos 2,4 s)
 ```
 Es como una `transition` de CSS que dispara un cambio de clase: el gesto solo la arranca y la duración
 la pone `TIMING` en `steps/transition.js`. Cada punto recorre su tramo a su hora y con su desvío, que
@@ -115,11 +133,27 @@ lo desplaza y después cambia de escena. Con zoom de pellizco los gestos son del
 `main.js` pone `html.is-stepped` cuando hay motor y movimiento: las secciones se apilan a pantalla
 completa. Sin esa clase la página es un documento normal con scroll.
 
+## Animación continua y pausa
+`relay` tiene `cycle = { ids, stepDuration: 3, restDuration: 2 }`: cuatro pasos (planificar, criticar,
+escribir y revisar) y 2 s de reposo en los que se enciende todo. `steps/cycle.js` devuelve en cada
+instante el paso, la ida/vuelta, el cometa, el anillo y el brillo (`nodeGain`) sin tocar el DOM.
+`relay.live` (creado con `scenes/relay-light.js`) escribe brillo del nodo activo, refuerzo de su ruta,
+cometa y anillo en el buffer de puntos vivos; en reposo o con movimiento reducido enciende los cuatro
+logos, el centro y los hilos. `cycleTime` solo avanza con la escena asentada y sin pausa, y vuelve a 0
+al terminar una transición para que el resaltado y la luz no salten.
+
+El botón `[data-cycle-pause]` es un conmutador accesible con `aria-pressed` y etiqueta fija («Pausar
+animación»); pausa congela `time` (mar, balanceo y bokeh) y `cycleTime`, y cualquier gesto de escena la
+reanuda solo. `ui/controls.js` también marca el paso activo en `[data-cycle-steps]`. Solo se muestra
+con `html.is-stepped`: sin JS, sin WebGL o con movimiento reducido los cuatro pasos quedan como texto
+normal, sin cristal ni pausa.
+
 ## Quién decide el sitio de la figura
 El CSS, no el JavaScript. Cada escena tiene dos cajas: el texto y un hueco vacío
 (`[data-figure]`). `styles/scenes.css` las pone en columnas (pantallas anchas) o en filas (móvil).
 `ui/measure.js` mide el hueco y `frame.js` mete la figura dentro, así que texto y figura no se pisan.
-Para cambiar la composición solo se toca el CSS.
+Para cambiar la composición solo se toca el CSS. Las escenas con pasos usan `styles/scene-steps.css`
+para las tarjetas y el modo de una tarjeta en móvil o apaisado bajo.
 No hay sombras ni velos bajo el texto.
 
 ## Contrato de una escena
@@ -131,17 +165,22 @@ export default {
     glow: ['#…', '#…', '#…'],               // 3 colores: portátil, mar y primer plano
   },
   poses: [plan, critique, write, review],   // una o varias formas seguidas
+  // opcionales para animación continua:
+  cycle: { ids: ['planner', 'critic', 'writer', 'reviewer'], stepDuration: 3, restDuration: 2 },
+  live: (out, { cycle, mobile }) => count,  // escribe hasta 2048 puntos (x, y, z, intensidad)
 };
 // pose(count, seed) → Float32Array(count * 4): x, y, z, tono
 ```
-- Coordenadas de -1 a 1; el motor las adapta a la pantalla. La figura cabe en x ±0.85 e y ±0.68
-  (`fitBox` en `shapes.js`); fuera solo va el halo.
+- Coordenadas de -1 a 1; el motor las adapta a la pantalla. `shapes.js` ofrece `fitPoints`
+  (±0,85 × ±0,68 en `laptop` y `summary`). `relay` llega a x ±1,02 e y ±0,93 para que los logos se lean;
+  la perspectiva encoge la figura al 81 % en pantalla.
 - Los puntos van **barajados** con la semilla: dibujar solo los primeros N sigue mostrando la figura.
 - `sky.glow` es una tupla de tres colores hexadecimales en ese orden. El cielo usa `top`,
   `bottom` y `accent`; `cloud`, `sea` y `foreground` reciben los tres `glow` ya convertidos a RGB
   (`toPalette` en `main.js`).
 - `sky.sparkle` (opcional, 0..1): estrellas teñidas con los dos primeros `glow` y horizonte cálido
   con `accent`. Lo usa la mañana.
+- `cycle` y `live` son opcionales: `laptop` y `summary` no los definen y no cambian.
 
 **Añadir una escena:** crear `scenes/<id>.js`, importarla en `scenes/index.js` (su id debe estar en `slots`) y
 escribir su texto en `es.json`. **Quitarla:** borrar esas tres cosas. Ninguna otra escena cambia. Si falta el texto, la
@@ -150,10 +189,10 @@ compilación falla.
 ## Cuando algo no está
 | Situación | Qué pasa |
 |---|---|
-| Sin JS | Todo el texto visible; fondo de CSS; sin clase `has-canvas` |
+| Sin JS | Todo el texto visible (también los pasos); fondo de CSS; sin clase `has-canvas` |
 | Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS. Si se pierde el contexto, se quita `has-canvas` y se sigue en el degradado hasta recargar |
-| `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente) |
-| Móvil | Menos puntos, mar con 96 columnas en vez de 144 y la barra en puntos |
+| `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente); en `relay`, todo encendido y sin pausa |
+| Móvil | Menos puntos, mar con 96 columnas en vez de 144, logos más densos y la barra en puntos |
 
 El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha arrancado.
 
@@ -161,13 +200,14 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | Qué | Objetivo |
 |---|---|
 | JavaScript | menos de 35 KB comprimido |
-| Puntos | 12–16 mil en portátil, 4–6 mil en móvil (la figura: 14 000 y 5 000; más estrellas, mar y primer plano) |
+| Puntos | 12–16 mil en portátil, 4–6 mil en móvil (la figura: 14 000 y 5 000; más estrellas, mar, primer plano y hasta 1 640 / 720 puntos vivos en `relay`) |
 | Resolución | `devicePixelRatio` máximo 1,5 |
 | Fotogramas | 60 por segundo en una Intel Iris Xe; en pausa si la pestaña está oculta |
 
-Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre) y la pestaña Performance del navegador. `?nowebgl=1`
-simula el fallo. `npm run check` comprueba tipos y compila; `npm test` prueba los pasos y la rueda
-con Vitest y después compila y prueba la página con Playwright.
+Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 relevo) y la
+pestaña Performance del navegador. `?nowebgl=1` simula el fallo. `npm run icons` regenera los iconos y
+`npm run logos` los puntos de los logos. `npm run check` comprueba tipos y compila; `npm test` prueba
+los pasos, la rueda, el ciclo y la figura con Vitest y después compila y prueba la página con Playwright.
 
 ## Del push a la web
 Un push a `main` (o `workflow_dispatch`) lanza `.github/workflows/deploy.yml`: comprueba tipos

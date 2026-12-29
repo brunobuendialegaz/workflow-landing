@@ -1,0 +1,539 @@
+<!doctype html>
+<!-- Boceto de referencia del aspecto aprobado (decisión 007). No forma parte de la web. -->
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; }
+  .view { position: relative; height: 580px; border-radius: var(--radius, 12px); overflow: hidden; background: #0b1020; touch-action: pan-y; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 56px 20px 18px; background: linear-gradient(transparent, rgb(8 8 22 / 78%)); color: #f5f1ea; pointer-events: none; text-shadow: 0 1px 14px rgb(5 8 20 / 90%); }
+  .txt small { color: #ffb08a; letter-spacing: .22em; font-size: 12px; }
+  .txt h1 { font: 300 30px/1.12 system-ui, sans-serif; margin: 6px 0 0; }
+  .hud { position: absolute; top: 8px; right: 10px; font: 11px ui-monospace, monospace; color: #cfd3e6; opacity: .7; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0 2px; }
+  button { font: 13px system-ui, sans-serif; padding: 8px 11px; border-radius: 999px; border: 1px solid var(--border, #555); background: transparent; color: var(--foreground, #222); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--primary, #444); color: var(--primary-foreground, #fff); border-color: transparent; }
+</style>
+<div class="view">
+  <canvas></canvas>
+  <div class="hud"></div>
+  <div class="txt"><small>ALBA</small><h1>Un ThinkPad, siempre encendido.</h1></div>
+</div>
+<div class="bar" id="presets"></div>
+<div class="bar" id="layers"></div>
+<script>
+const pose = (() => {
+
+const TAU = Math.PI * 2;
+
+function createRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function distributeCounts(total, weights) {
+  const sum = weights.reduce((acc, w) => acc + w, 0);
+  const raw = weights.map((w) => (sum > 0 ? total * (w / sum) : 0));
+  const counts = raw.map((v) => Math.floor(v));
+  let rest = total - counts.reduce((acc, value) => acc + value, 0);
+  const order = raw
+    .map((v, i) => ({ i, frac: v - Math.floor(v) }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; rest > 0; k = (k + 1) % order.length) {
+    counts[order[k].i] += 1;
+    rest -= 1;
+  }
+  return counts;
+}
+
+function shufflePoints(points, rng) {
+  for (let i = points.length / 4 - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    for (let k = 0; k < 4; k++) {
+      const a = i * 4 + k;
+      const b = j * 4 + k;
+      const tmp = points[a];
+      points[a] = points[b];
+      points[b] = tmp;
+    }
+  }
+  return points;
+}
+
+function pickTone(tone, rng) {
+  return tone[0] + rng() * (tone[1] - tone[0]);
+}
+
+function writePoint(out, offset, point, jitter, tone, rng) {
+  out[offset++] = point[0] + (rng() * 2 - 1) * jitter;
+  out[offset++] = point[1] + (rng() * 2 - 1) * jitter;
+  out[offset++] = point[2] + (rng() * 2 - 1) * jitter;
+  out[offset++] = pickTone(tone, rng);
+  return offset;
+}
+
+function writeLine(out, offset, count, a, b, jitter, tone, rng) {
+  for (let i = 0; i < count; i++) {
+    const t = rng();
+        const point = [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t,
+    ];
+    offset = writePoint(out, offset, point, jitter, tone, rng);
+  }
+  return offset;
+}
+
+function writeQuad(out, offset, count, p00, p10, p11, p01, jitter, tone, rng) {
+  for (let i = 0; i < count; i++) {
+    const u = rng();
+    const v = rng();
+        const point = [0, 0, 0];
+    for (let k = 0; k < 3; k++) {
+      const near = p00[k] + (p10[k] - p00[k]) * u;
+      const far = p01[k] + (p11[k] - p01[k]) * u;
+      point[k] = near + (far - near) * v;
+    }
+    offset = writePoint(out, offset, point, jitter, tone, rng);
+  }
+  return offset;
+}
+
+function writeRectFrame(out, offset, count, p00, p10, p11, p01, jitter, tone, rng) {
+    const edges = [
+    [p00, p10],
+    [p10, p11],
+    [p11, p01],
+    [p01, p00],
+  ];
+  const lengths = edges.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  const counts = distributeCounts(count, lengths);
+  for (let i = 0; i < edges.length; i++) {
+    offset = writeLine(out, offset, counts[i], edges[i][0], edges[i][1], jitter, tone, rng);
+  }
+  return offset;
+}
+
+function writeRing(out, offset, count, center, axisU, axisV, jitter, tone, rng) {
+  for (let i = 0; i < count; i++) {
+    const angle = rng() * TAU;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+        const point = [
+      center[0] + axisU[0] * c + axisV[0] * s,
+      center[1] + axisU[1] * c + axisV[1] * s,
+      center[2] + axisU[2] * c + axisV[2] * s,
+    ];
+    offset = writePoint(out, offset, point, jitter, tone, rng);
+  }
+  return offset;
+}
+
+function writeBlob(out, offset, count, center, radius, tone, rng) {
+  for (let i = 0; i < count; i++) {
+    const cosT = rng() * 2 - 1;
+    const sinT = Math.sqrt(1 - cosT * cosT);
+    const phi = rng() * TAU;
+    const r = Math.cbrt(rng());
+        const point = [
+      center[0] + radius[0] * r * sinT * Math.cos(phi),
+      center[1] + radius[1] * r * cosT,
+      center[2] + radius[2] * r * sinT * Math.sin(phi),
+    ];
+    offset = writePoint(out, offset, point, 0, tone, rng);
+  }
+  return offset;
+}
+
+function fitPoints(points, floatCount, maxX, maxY) {
+  let minX = Infinity;
+  let maxXv = -Infinity;
+  let minY = Infinity;
+  let maxYv = -Infinity;
+  for (let i = 0; i < floatCount; i += 4) {
+    if (points[i] < minX) minX = points[i];
+    if (points[i] > maxXv) maxXv = points[i];
+    if (points[i + 1] < minY) minY = points[i + 1];
+    if (points[i + 1] > maxYv) maxYv = points[i + 1];
+  }
+  const cx = (minX + maxXv) / 2;
+  const cy = (minY + maxYv) / 2;
+  const halfX = Math.max((maxXv - minX) / 2, 1e-6);
+  const halfY = Math.max((maxYv - minY) / 2, 1e-6);
+  const scale = Math.min(maxX / halfX, maxY / halfY);
+  for (let i = 0; i < floatCount; i += 4) {
+    points[i] = (points[i] - cx) * scale;
+    points[i + 1] = (points[i + 1] - cy) * scale;
+    points[i + 2] *= scale;
+  }
+}
+
+
+ const S00 = [-0.58, -0.12, -0.16];
+ const S10 = [0.58, -0.12, -0.16];
+ const S11 = [0.58, 0.58, -0.30];
+ const S01 = [-0.58, 0.58, -0.30];
+ const I00 = [-0.52, -0.06, -0.172];
+ const I10 = [0.52, -0.06, -0.172];
+ const I11 = [0.52, 0.52, -0.288];
+ const I01 = [-0.52, 0.52, -0.288];
+ const B00 = [-0.58, -0.15, -0.15];
+ const B10 = [0.58, -0.15, -0.15];
+ const B11 = [0.58, -0.20, 0.54];
+ const B01 = [-0.58, -0.20, 0.54];
+
+const YAW = -0.34;
+const PITCH = 0.30;
+
+function bilinear(p00, p10, p11, p01, u, v) {
+  const near = p00[0] + (p10[0] - p00[0]) * u;
+  const far = p01[0] + (p11[0] - p01[0]) * u;
+  const nearY = p00[1] + (p10[1] - p00[1]) * u;
+  const farY = p01[1] + (p11[1] - p01[1]) * u;
+  const nearZ = p00[2] + (p10[2] - p00[2]) * u;
+  const farZ = p01[2] + (p11[2] - p01[2]) * u;
+  return [near + (far - near) * v, nearY + (farY - nearY) * v, nearZ + (farZ - nearZ) * v];
+}
+
+function screenPoint(u, v) {
+  return bilinear(I00, I10, I11, I01, u, v);
+}
+
+function deckPoint(u, v) {
+  return bilinear(B00, B10, B11, B01, u, v);
+}
+
+function dist(a, b) {
+  return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+}
+
+function rotate(points, floatCount) {
+  const cy = Math.cos(YAW);
+  const sy = Math.sin(YAW);
+  const cp = Math.cos(PITCH);
+  const sp = Math.sin(PITCH);
+  for (let i = 0; i < floatCount; i += 4) {
+    const x = points[i];
+    const y = points[i + 1];
+    const z = points[i + 2];
+    const x1 = x * cy + z * sy;
+    const z1 = -x * sy + z * cy;
+    points[i] = x1;
+    points[i + 1] = y * cp - z1 * sp;
+    points[i + 2] = y * sp + z1 * cp;
+  }
+}
+
+function pose(count, seed) {
+  const out = new Float32Array(count * 4);
+  const rng = createRng(seed);
+  const counts = distributeCounts(count, [0.15, 0.08, 0.1, 0.13, 0.06, 0.16, 0.07, 0.14, 0.05, 0.06]);
+  const [nScreen, nBezel, nGlass, nContent, nHinge, nBaseEdge, nBaseFill, nKeys, nPad, nHalo] =
+    counts;
+  let o = 0;
+
+  o = writeRectFrame(out, o, nScreen, S00, S10, S11, S01, 0.007, [0.64, 0.86], rng);
+  o = writeRectFrame(out, o, nBezel, I00, I10, I11, I01, 0.005, [0.45, 0.62], rng);
+  o = writeQuad(out, o, nGlass, I00, I10, I11, I01, 0.008, [0.12, 0.26], rng);
+
+    const lineRows = [[0.8, 0.09, 0.42], [0.66, 0.09, 0.7], [0.53, 0.14, 0.58], [0.39, 0.09, 0.48], [0.25, 0.09, 0.32]];
+    const lineEnds = lineRows.map(([v, u0, u1]) => [screenPoint(u0, v), screenPoint(u1, v)]);
+  const ringCount = Math.round(nContent * 0.15);
+  const lineCounts = distributeCounts(nContent - ringCount, lineEnds.map(([a, b]) => dist(a, b)));
+  for (let i = 0; i < lineEnds.length; i++) {
+    o = writeLine(out, o, lineCounts[i], lineEnds[i][0], lineEnds[i][1], 0.005, [0.82, 1], rng);
+  }
+    const axisU = [(I10[0] - I00[0]) * 0.055, (I10[1] - I00[1]) * 0.055, (I10[2] - I00[2]) * 0.055];
+    const axisV = [(I01[0] - I00[0]) * 0.055, (I01[1] - I00[1]) * 0.055, (I01[2] - I00[2]) * 0.055];
+  o = writeRing(out, o, ringCount, screenPoint(0.83, 0.76), axisU, axisV, 0.005, [0.82, 1], rng);
+
+   const hA = [-0.55, -0.135, -0.158];
+   const hB = [0.55, -0.135, -0.158];
+   const hC = [-0.55, -0.162, -0.145];
+   const hD = [0.55, -0.162, -0.145];
+  const hingeCounts = distributeCounts(nHinge, [dist(hA, hB), dist(hC, hD)]);
+  o = writeLine(out, o, hingeCounts[0], hA, hB, 0.006, [0.58, 0.78], rng);
+  o = writeLine(out, o, hingeCounts[1], hC, hD, 0.006, [0.58, 0.78], rng);
+
+    const baseEdges = [
+    [B00, B10], [B10, B11], [B11, B01], [B01, B00],
+    [[-0.58, -0.255, 0.54], [0.58, -0.255, 0.54]],
+    [[-0.58, -0.2, -0.15], [-0.58, -0.255, 0.54]],
+    [[0.58, -0.2, -0.15], [0.58, -0.255, 0.54]],
+  ];
+  const edgeCounts = distributeCounts(nBaseEdge, baseEdges.map(([a, b]) => dist(a, b)));
+  for (let i = 0; i < baseEdges.length; i++) {
+    const [a, b] = baseEdges[i];
+    o = writeLine(out, o, edgeCounts[i], a, b, 0.007, [0.54, 0.76], rng);
+  }
+  o = writeQuad(out, o, nBaseFill, B00, B10, B11, B01, 0.008, [0.1, 0.22], rng);
+
+    const keyRows = [[0.14, 0.09, 0.91], [0.25, 0.09, 0.91], [0.36, 0.09, 0.91], [0.47, 0.09, 0.91], [0.58, 0.24, 0.76]];
+    const keyEnds = keyRows.map(([v, u0, u1]) => [deckPoint(u0, v), deckPoint(u1, v)]);
+  const dotCount = Math.round(nKeys * 0.08);
+  const keyCounts = distributeCounts(nKeys - dotCount, keyEnds.map(([a, b]) => dist(a, b)));
+  for (let i = 0; i < keyEnds.length; i++) {
+    o = writeLine(out, o, keyCounts[i], keyEnds[i][0], keyEnds[i][1], 0.006, [0.42, 0.68], rng);
+  }
+   const dotAxisU = [0.022, 0, 0];
+   const dotAxisV = [0, 0, 0.022];
+  o = writeRing(out, o, dotCount, deckPoint(0.5, 0.36), dotAxisU, dotAxisV, 0.006, [0.94, 1], rng);
+
+  o = writeRectFrame(
+    out, o, nPad,
+    deckPoint(0.36, 0.7), deckPoint(0.64, 0.7), deckPoint(0.64, 0.92), deckPoint(0.36, 0.92),
+    0.005, [0.46, 0.64], rng
+  );
+
+  const structural = o;
+  rotate(out, structural);
+  fitPoints(out, structural, 0.85, 0.68);
+
+   const haloCenter = [0, 0.02, 0];
+   const haloRadius = [0.9, 0.68, 0.62];
+  o = writeBlob(out, o, nHalo, haloCenter, haloRadius, [0.06, 0.2], rng);
+
+  shufflePoints(out, rng);
+  return out;
+}
+
+const laptop = {
+  id:  ('laptop'),
+  sky: { top: '#0b1222', bottom: '#2d324c', accent: '#e8a87c' },
+  length: 1,
+  poses: [pose],
+};
+
+
+return pose;
+})();
+
+const view = document.querySelector('.view');
+const canvas = view.querySelector('canvas');
+const hud = view.querySelector('.hud');
+const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
+if (!gl) { hud.textContent = 'sin WebGL2'; throw new Error('sin WebGL2'); }
+
+const HEAD = '#version 300 es\nprecision highp float;\n';
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, HEAD + src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  const u = {};
+  return { p, loc: (n) => (u[n] ??= gl.getUniformLocation(p, n)) };
+}
+
+const skyProg = program(`
+out vec2 v;
+void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); v = p; gl_Position = vec4(p*2.0-1.0,0,1); }`, `
+in vec2 v; out vec4 o; uniform float t, vivid; uniform vec2 par;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*noise(p); p*=2.03; a*=0.5; } return s; }
+void main(){
+  vec3 calm = mix(vec3(.176,.196,.298), vec3(.043,.071,.133), smoothstep(0.,1.,v.y));
+  calm = mix(calm, vec3(.91,.66,.49), exp(-dot((v-vec2(.5,.05))*vec2(1,2.2),(v-vec2(.5,.05))*vec2(1,2.2))*3.5)*.16);
+  float y = v.y + par.y*.015;
+  vec3 c = mix(vec3(.46,.17,.21), vec3(.27,.09,.27), smoothstep(.08,.36,y));
+  c = mix(c, vec3(.09,.065,.23), smoothstep(.30,.62,y));
+  c = mix(c, vec3(.018,.028,.08), smoothstep(.52,.95,y));
+  float sun = length((v - vec2(.5+par.x*.03, .27)) * vec2(1.0, 2.0));
+  c += vec3(1.0,.62,.36) * exp(-sun*sun*16.0) * (.26 + .05*sin(t*.7));
+  for(int i=0;i<3;i++){
+    float k=float(i);
+    float n = fbm(vec2(v.x*2.2 + t*(.05+.02*k) + k*7.0, t*.06 + k));
+    float band = exp(-pow((y - (.56+.11*k) - (n-.45)*.34)*11.0, 2.0));
+    vec3 tint = i==0 ? vec3(.95,.32,.55) : i==1 ? vec3(.45,.35,.95) : vec3(.12,.72,.72);
+    c += tint * band * fbm(vec2(v.x*9.0 - t*.12, k*3.0)) * .32;
+  }
+  vec3 col = mix(calm, c, vivid);
+  col += (hash(gl_FragCoord.xy)-.5)/255.0;
+  o = vec4(col,1);
+}`);
+
+const DOT = `
+in vec4 vc; in float vs; out vec4 o;
+void main(){ float d = length(gl_PointCoord-.5)*2.0; if(d>1.0) discard;
+  float m = mix(exp(-d*d*3.5), smoothstep(1.0,.55,d)*(.55+.45*smoothstep(.4,.85,d)), vs);
+  o = vec4(vc.rgb, vc.a*m); }`;
+
+const CAMERA = `
+uniform float t, dpr, form; uniform vec2 scale, offs, par, touch; uniform float push;
+out vec4 vc; out float vs;
+float h(float n){ return fract(sin(n*91.345)*47453.5453); }
+vec3 turn(vec3 p, float yaw, float pitch){
+  float x = p.x*cos(yaw)+p.z*sin(yaw), z = -p.x*sin(yaw)+p.z*cos(yaw);
+  return vec3(x, p.y*cos(pitch)-z*sin(pitch), p.y*sin(pitch)+z*cos(pitch)); }`;
+
+const laptopProg = program(`
+layout(location=0) in vec4 a; uniform float color, unit;
+${CAMERA}
+void main(){
+  float id=float(gl_VertexID), tone=a.w;
+  vec3 p=a.xyz;
+  p += .009*mix(1.8,.35,tone)*vec3(sin(t*.8+id*.17), cos(t*.65+id*.23), sin(t*.5+id*.31));
+  float big = color;
+  p = turn(p, sin(t*.45)*mix(.09,.3,big) + par.x*.35, cos(t*.3)*mix(.035,.09,big) - par.y*.18);
+  p.y += sin(t*.9)*.035*big;
+  float f = clamp(form*1.7 - h(id)*.7, 0.0, 1.0); f = 1.0 - pow(1.0-f, 3.0);
+  vec3 far = vec3((h(id+1.0)-.5)*4.5, (h(id+2.0)-.5)*4.5, (h(id+3.0)-.5)*2.0);
+  far = turn(far, (1.0-f)*3.0, 0.0);
+  p = mix(far, p, f);
+  float depth = 2.6/max(3.2-p.z,.6);
+  vec2 ndc = p.xy*depth*scale + offs;
+  vec2 d = (ndc - touch) / scale; float dist = length(d);
+  ndc += normalize(d+1e-4) * exp(-dist*dist*11.0) * .22 * push * scale;
+  float scan = exp(-pow((a.y - (fract(t*.22)*2.0-1.0))*7.0, 2.0)) * big;
+  float g = clamp(a.x*.55 + a.y*.6 + .5 + .18*sin(t*.5), 0.0, 1.0);
+  vec3 vivid = g<.5 ? mix(vec3(1.0,.55,.4), vec3(.72,.52,1.0), g*2.0) : mix(vec3(.72,.52,1.0), vec3(.3,.92,.95), g*2.0-1.0);
+  vec3 plain = mix(vec3(.6,.68,.86), vec3(.96,.93,.88), tone);
+  vec3 c = mix(plain, mix(vivid, vec3(1.0,.97,.93), smoothstep(.8,1.0,tone)*.7), color);
+  c += scan*.6;
+  float alpha = mix(.35,.95,tone) * clamp(.55+(depth-.68)/.34*.45,.55,1.0) * (1.0 + scan);
+  gl_Position = vec4(ndc,0,1);
+  gl_PointSize = clamp(unit/160.0,2.0,3.0)*dpr*depth*mix(.72,1.35,tone)*(1.0+scan*.8)*mix(1.0,1.15,color);
+  vc = vec4(c, min(alpha,1.0)); vs = 0.0;
+}`, DOT);
+
+const starProg = program(`${CAMERA}
+void main(){
+  float id=float(gl_VertexID);
+  vec2 p = vec2(h(id)*2.2-1.1, pow(h(id+.5),.8)*1.35-.35) + par*.012;
+  float tw = .5+.5*sin(t*(.6+h(id+2.0)*2.4)+h(id+3.0)*6.28);
+  gl_Position = vec4(p,0,1); gl_PointSize = (1.0+h(id+4.0)*2.4)*dpr;
+  vc = vec4(.85,.88,1.0, tw*tw*.6*smoothstep(-.35,.3,p.y)); vs=0.0;
+}`, DOT);
+
+const seaProg = program(`uniform float aspect; ${CAMERA}
+void main(){
+  float col = float(gl_VertexID % 96), row = float(gl_VertexID / 96);
+  float z = row/33.0, d = 1.0 + (1.0-z)*4.5;
+  float x = (col/95.0-.5)*7.5;
+  float w = sin(x*2.3 + t*1.1 + z*5.0)*.07 + sin(x*.9 - t*.7 + z*11.0)*.09;
+  vec2 p = vec2((x + par.x*.6)/d * max(1.0, 1.1/aspect)*.8, -.24 + (-.78 + w + par.y*.1)/d);
+  float crest = smoothstep(.02,.15,w);
+  vec3 c = mix(vec3(1.0,.5,.42), vec3(.45,.5,1.0), smoothstep(1.0,4.0,d));
+  c = mix(c, vec3(.55,1.0,.92), crest*.7);
+  gl_Position = vec4(p,0,1); gl_PointSize = clamp(5.0/d,1.2,4.5)*dpr*(1.0+crest*.6);
+  vc = vec4(c, (.14+.5*crest) * (1.0-smoothstep(3.8,5.6,d))); vs=0.0;
+}`, DOT);
+
+const orbitProg = program(`${CAMERA}
+void main(){
+  float id=float(gl_VertexID), ring = floor(id/420.0), k = mod(id,420.0);
+  float comet = floor(k/70.0), tail = mod(k,70.0)/70.0;
+  float a = t*(.45+ring*.16)*(ring==1.0?-1.0:1.0) + comet*1.047 + h(comet+ring*9.0) - tail*.75*(ring==1.0?-1.0:1.0);
+  float r = 1.02 + ring*.13;
+  vec3 p = vec3(cos(a)*r, 0.0, sin(a)*r*.75);
+  p += (vec3(h(id),h(id+1.0),h(id+2.0))-.5)*.035*tail;
+  p = turn(p, 0.0, .28 + ring*.04);
+  p = vec3(p.x*cos(ring*.34-.3)-p.y*sin(ring*.34-.3), p.x*sin(ring*.34-.3)+p.y*cos(ring*.34-.3), p.z);
+  p = turn(p, par.x*.5, -par.y*.25);
+  float depth = 2.6/max(3.2-p.z,.6);
+  gl_Position = vec4(p.xy*depth*scale + offs, 0, 1);
+  gl_PointSize = mix(5.0,1.5,tail)*dpr*depth;
+  vec3 c = ring==0.0 ? vec3(1.0,.66,.4) : ring==1.0 ? vec3(.38,.9,.95) : vec3(.8,.55,1.0);
+  vc = vec4(mix(c, vec3(1), (1.0-tail)*(1.0-tail)*.5), pow(1.0-tail,1.6)*form); vs=0.0;
+}`, DOT);
+
+const nearProg = program(`${CAMERA}
+void main(){
+  float id=float(gl_VertexID), z = h(id+7.0);
+  float speed = .02 + z*.06;
+  vec2 p = vec2(h(id)*2.6-1.3 + sin(t*.35+id)*.07, fract(h(id+1.0) + t*speed*.6)*2.6-1.3);
+  p += par * (.08 + z*.28);
+  float d = length((p - touch)*vec2(1.0,1.4)); p += normalize(p-touch+1e-4)*exp(-d*d*9.0)*.18*push;
+  gl_Position = vec4(p,0,1);
+  gl_PointSize = (10.0 + z*z*z*85.0)*dpr;
+  vec3 c = h(id+2.0)<.45 ? vec3(1.0,.62,.45) : h(id+2.0)<.75 ? vec3(.7,.5,1.0) : vec3(.4,.85,.95);
+  vc = vec4(c, mix(.26,.09,z) * (.75+.25*sin(t+id))); vs = 1.0;
+}`, DOT);
+
+const points = pose(9000, 7);
+const vao = gl.createVertexArray();
+gl.bindVertexArray(vao);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+const empty = gl.createVertexArray();
+
+const LAYERS = [['cielo','Cielo vivo'],['estrellas','Estrellas'],['mar','Mar de datos'],['color','Color y giro'],['orbitas','Órbitas'],['cerca','Primer plano']];
+const on = Object.fromEntries(LAYERS.map(([k]) => [k, !['cielo', 'orbitas'].includes(k)]));
+const presets = [['Ahora', []], ['A · Ambiente', ['cielo','estrellas','cerca']], ['B · Profundidad', ['cielo','estrellas','color','cerca','mar']], ['C · Todo', LAYERS.map(([k]) => k)]];
+const bar = document.getElementById('layers'), top2 = document.getElementById('presets');
+let born = 0;
+function button(parent, label, click) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = click; parent.append(b); return b;
+}
+function sync() {
+  [...bar.children].forEach((b, i) => LAYERS[i] && b.setAttribute('aria-pressed', on[LAYERS[i][0]]));
+  presets.forEach(([, set], i) => top2.children[i].setAttribute('aria-pressed', LAYERS.every(([k]) => on[k] === set.includes(k))));
+}
+presets.forEach(([label, set]) => button(top2, label, () => { LAYERS.forEach(([k]) => on[k] = set.includes(k)); born = 0; sync(); }));
+LAYERS.forEach(([k, label]) => button(bar, label, () => { on[k] = !on[k]; sync(); }));
+button(bar, '↻ Montaje', () => born = 0);
+sync();
+
+const par = [0, 0], want = [0, 0], touch = [9, 9];
+let push = 0, held = false, last = 0;
+function point(e) {
+  const r = view.getBoundingClientRect();
+  touch[0] = (e.clientX - r.left) / r.width * 2 - 1; touch[1] = 1 - (e.clientY - r.top) / r.height * 2;
+  want[0] = touch[0]; want[1] = touch[1]; held = true; last = performance.now();
+}
+view.addEventListener('pointermove', point);
+view.addEventListener('pointerdown', point);
+for (const n of ['pointerup','pointerleave','pointercancel']) view.addEventListener(n, () => held = false);
+
+let t = 0, prev = 0, frames = 0, since = 0;
+function draw(now) {
+  const dt = prev ? Math.min((now - prev) / 1000, .05) : 0; prev = now; t += dt;
+  if (!born) born = t || .0001;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== Math.round(W*dpr) || canvas.height !== Math.round(H*dpr)) { canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr); }
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  if (!held && now - last > 1500) { want[0] = Math.sin(t*.23)*.35; want[1] = Math.sin(t*.17)*.25; }
+  par[0] += (want[0]-par[0])*.04; par[1] += (want[1]-par[1])*.04;
+  push += ((held ? 1 : 0) - push) * .12;
+  const unit = Math.min(W / 1.85, H * .6 / 1.6, 380);
+  const scale = [unit*2/W, unit*2/H], offs = [0, W < 600 ? .22 : .14];
+  const form = Math.min((t - born) / 2.6, 1);
+  const use = (prog) => {
+    gl.useProgram(prog.p);
+    gl.uniform1f(prog.loc('t'), t); gl.uniform1f(prog.loc('dpr'), dpr); gl.uniform1f(prog.loc('form'), form);
+    gl.uniform2fv(prog.loc('scale'), scale); gl.uniform2fv(prog.loc('offs'), offs); gl.uniform2fv(prog.loc('par'), par);
+    gl.uniform2fv(prog.loc('touch'), touch); gl.uniform1f(prog.loc('push'), push);
+    return prog;
+  };
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(empty);
+  const s = use(skyProg); gl.uniform1f(s.loc('vivid'), on.cielo ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  if (on.estrellas) { use(starProg); gl.drawArrays(gl.POINTS, 0, 320); }
+  if (on.mar) { const m = use(seaProg); gl.uniform1f(m.loc('aspect'), W/H); gl.drawArrays(gl.POINTS, 0, 96*34); }
+  if (on.orbitas) { use(orbitProg); gl.drawArrays(gl.POINTS, 0, 1260); }
+  const l = use(laptopProg); gl.uniform1f(l.loc('color'), on.color ? 1 : 0); gl.uniform1f(l.loc('unit'), unit);
+  gl.bindVertexArray(vao); gl.drawArrays(gl.POINTS, 0, W < 700 ? 6500 : 9000);
+  if (on.cerca) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.bindVertexArray(empty); use(nearProg); gl.drawArrays(gl.POINTS, 0, 46); }
+  frames++; if (now - since > 700) { hud.textContent = Math.round(frames*1000/(now-since)) + ' fps'; frames = 0; since = now; }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</html>

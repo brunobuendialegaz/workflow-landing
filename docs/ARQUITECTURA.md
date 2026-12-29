@@ -27,7 +27,11 @@ src/
   pages/index.astro    genera el HTML al compilar
   main.js              conecta las piezas, lleva el montaje y el bucle de dibujo
   debug.js             la pastilla de ?debug=1
-tests/                 (pendiente) progress.test.js (Vitest) y landing.spec.js (Playwright)
+tests/
+  landing.spec.js      pruebas de la página (Playwright)
+  progress.test.js     (pendiente) pruebas de scroll/progress.js (Vitest)
+playwright.config.js   configuración de Playwright (servidor y Chromium)
+.github/workflows/deploy.yml  publicación en GitHub Pages al hacer push a main
 scripts/skills.sh      skills de los agentes (no forma parte de la web)
 ```
 
@@ -118,4 +122,11 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | Fotogramas | 60 por segundo en una Intel Iris Xe; en pausa si la pestaña está oculta |
 
 Se mide con `?debug=1` (fotogramas y puntos) y la pestaña Performance del navegador. `?nowebgl=1`
-simula el fallo. `npm run check` comprueba tipos y compila.
+simula el fallo. `npm run check` comprueba tipos y compila; `npm test` compila y prueba la página
+con Playwright.
+
+## Del push a la web
+Un push a `main` (o `workflow_dispatch`) lanza `.github/workflows/deploy.yml`: comprueba tipos
+(`astro check`), compila y prueba (`npm test`), sube `dist/` y lo publica en GitHub Pages.
+Solo lee el repositorio; la publicación se hace en un segundo trabajo con permisos `pages` e
+`id-token`. Si algo falla, no se publica.

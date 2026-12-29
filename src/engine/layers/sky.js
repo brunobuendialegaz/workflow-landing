@@ -20,6 +20,7 @@ export function createSky(gl) {
     accent: gl.getUniformLocation(program, 'uAccent'),
     time: gl.getUniformLocation(program, 'uTime'),
     motion: gl.getUniformLocation(program, 'uMotion'),
+    dawn: gl.getUniformLocation(program, 'uDawn'),
   };
 
   return {
@@ -33,6 +34,7 @@ export function createSky(gl) {
       gl.uniform3f(u.accent, palette.accent[0], palette.accent[1], palette.accent[2]);
       gl.uniform1f(u.time, time);
       gl.uniform1f(u.motion, motion);
+      gl.uniform1f(u.dawn, palette.sparkle);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
     },

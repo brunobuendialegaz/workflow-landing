@@ -72,12 +72,12 @@ export function pose(count, seed) {
 const summary = {
   id: /** @type {const} */ ('summary'),
   sky: {
-    top: '#10223b',
-    bottom: '#2c4a6b',
-    accent: '#f0c48a',
-    glow: /** @type {readonly [string, string, string]} */ (['#ffd17a', '#64d8cb', '#7aa7ff']),
+    top: '#193f75',
+    bottom: '#5d6888',
+    accent: '#ffd58a',
+    glow: /** @type {readonly [string, string, string]} */ (['#ffcf73', '#cdd6e2', '#7eb4f2']),
+    sparkle: 1,
   },
-  length: 1,
   poses: [pose],
 };
 

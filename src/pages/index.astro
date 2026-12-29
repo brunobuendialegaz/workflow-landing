@@ -33,7 +33,12 @@ const skyVars = `--sky-top:${sky.top};--sky-bottom:${sky.bottom};--sky-accent:${
     <main>
       {
         entries.map(({ scene, text }, index) => (
-          <section class="scene" data-scene={scene.id}>
+          <section
+            class="scene"
+            id={scene.id}
+            data-scene={scene.id}
+            style={`--sky-accent:${scene.sky.accent};--sky-bottom:${scene.sky.bottom}`}
+          >
             <div class="scene-figure" data-figure aria-hidden="true"></div>
             <div class="scene-text">
               <p class="scene-moment">{text.moment}</p>

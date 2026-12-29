@@ -167,7 +167,6 @@ const laptop = {
     accent: '#e8a87c',
     glow: /** @type {readonly [string, string, string]} */ (['#ff8c66', '#b885ff', '#4debf2']),
   },
-  length: 1,
   poses: [pose],
 };
 

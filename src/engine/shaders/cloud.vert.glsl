@@ -13,6 +13,10 @@ uniform vec2 uParallax;
 uniform vec2 uTouch;
 uniform float uPush;
 uniform float uMix;
+uniform float uSpread;
+uniform float uTurn;
+uniform float uDir;
+uniform float uSwirl;
 uniform vec3 uGlow0;
 uniform vec3 uGlow1;
 uniform vec3 uGlow2;
@@ -56,6 +60,13 @@ void main() {
   vec2 d = (ndc - uTouch) / s;
   float dist = length(d);
   ndc += normalize(d + vec2(1e-4)) * exp(-dist * dist * 11.0) * 0.22 * uPush * uScale;
+
+  float spread = clamp(uSpread * 1.35 - h(id + 5.0) * 0.35, 0.0, 1.0);
+  spread = smoothstep(0.0, 1.0, spread) * uMotion;
+  float r = pow(h(id + 11.0), 0.65);
+  float ang = h(id + 12.0) * 6.2831853 + uDir * uTurn * uSwirl * (3.0 + 2.5 * (1.0 - r));
+  vec2 swirl = vec2(cos(ang) * 1.15, sin(ang) * 1.1) * (0.12 + r * 0.9);
+  ndc = mix(ndc, swirl, spread);
 
   float scanBase = (pose.y - (fract(uTime * 0.22) * 2.0 - 1.0)) * 7.0;
   float scan = exp(-scanBase * scanBase) * uMotion;

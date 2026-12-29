@@ -1,5 +1,7 @@
 # 004 · Scroll y animación: nativo primero
 
+> Sustituida por [010](010-un-toque-una-transicion.md).
+
 **Problema.** El scroll marca el avance del día y debe poder pararse en cada escena, sin pelearse con
 el dedo, la rueda ni el teclado.
 

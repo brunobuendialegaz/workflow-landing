@@ -7,11 +7,50 @@ main {
   overflow-x: clip;
 }
 
+html.is-stepped,
+html.is-stepped body {
+  height: 100svh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pinch-zoom;
+}
+
+html.is-stepped.is-zoomed,
+html.is-stepped.is-zoomed body {
+  touch-action: auto;
+}
+
+html.is-stepped main {
+  height: 100%;
+}
+
 .scene {
   min-height: 100svh;
+  transition-property: none;
   display: grid;
-  grid-template-rows: minmax(12rem, 1fr) auto;
-  padding: 0 var(--margin-x) var(--margin-bottom);
+  grid-template-rows: minmax(min(12rem, 32dvh), 1fr) auto;
+  padding: env(safe-area-inset-top) max(var(--margin-x), env(safe-area-inset-right))
+    var(--margin-bottom) max(var(--margin-x), env(safe-area-inset-left));
+}
+
+html.is-stepped .scene {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior-y: contain;
+  touch-action: pinch-zoom;
+}
+
+html.is-stepped .scene[data-scrollable] {
+  touch-action: pan-y pinch-zoom;
+}
+
+html.is-stepped.is-zoomed .scene,
+html.is-stepped.is-zoomed .scene[data-scrollable] {
+  touch-action: auto;
 }
 
 .scene-figure {
@@ -36,7 +75,11 @@ main {
   width: 100vw;
   top: -56px;
   bottom: calc(-1 * var(--margin-bottom));
-  background: linear-gradient(transparent, rgb(8 8 22 / 78%) 85%, transparent);
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, color-mix(in srgb, var(--sky-bottom) 35%, black) 80%, transparent) 85%,
+    transparent
+  );
   pointer-events: none;
 }
 
@@ -81,7 +124,8 @@ main {
   .scene-text {
     grid-column: 1;
     grid-row: 1;
-    align-self: center;
+    /* safe: si el texto no cabe, no se sale por arriba. */
+    align-self: safe center;
   }
 
   .has-canvas .scene-text::before {

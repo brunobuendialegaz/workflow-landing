@@ -8,6 +8,7 @@ import summary from './summary.js';
  * @property {string} bottom
  * @property {string} accent
  * @property {readonly [string, string, string]} glow
+ * @property {number} [sparkle]  Destellos de las estrellas (0..1)
  */
 
 /**
@@ -20,7 +21,6 @@ import summary from './summary.js';
  * @typedef {object} Scene
  * @property {string} id
  * @property {SkyColors} sky
- * @property {number} length
  * @property {readonly PoseFn[]} poses
  */
 

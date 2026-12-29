@@ -22,6 +22,9 @@ import { createForeground } from './layers/foreground.js';
  * @property {number} poseA       Índice de la primera pose en la lista plana
  * @property {number} poseB       Índice de la segunda pose en la lista plana
  * @property {number} mix         Mezcla de poseB sobre poseA (0..1)
+ * @property {number} spread      Dispersión en remolino (0..1)
+ * @property {number} turn        Avance de la transición (0..1; solo crece)
+ * @property {number} swirlDir    Sentido del remolino: 1 o -1
  * @property {import('./palette.js').PaletteRgb} palette  Colores de la escena activa en RGB
  */
 

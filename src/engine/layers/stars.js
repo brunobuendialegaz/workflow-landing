@@ -20,11 +20,15 @@ export function createStars(gl) {
     time: gl.getUniformLocation(program, 'uTime'),
     dpr: gl.getUniformLocation(program, 'uDpr'),
     parallax: gl.getUniformLocation(program, 'uParallax'),
+    glow0: gl.getUniformLocation(program, 'uGlow0'),
+    glow1: gl.getUniformLocation(program, 'uGlow1'),
+    sparkle: gl.getUniformLocation(program, 'uSparkle'),
   };
 
   return {
     /** @param {RenderState} state */
-    draw({ time, dpr, parallax }) {
+    draw({ time, dpr, parallax, palette }) {
+      const [g0, g1] = palette.glow;
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
       gl.useProgram(program);
@@ -32,6 +36,9 @@ export function createStars(gl) {
       gl.uniform1f(u.time, time);
       gl.uniform1f(u.dpr, dpr);
       gl.uniform2f(u.parallax, parallax[0], parallax[1]);
+      gl.uniform3f(u.glow0, g0[0], g0[1], g0[2]);
+      gl.uniform3f(u.glow1, g1[0], g1[1], g1[2]);
+      gl.uniform1f(u.sparkle, palette.sparkle);
       gl.drawArrays(gl.POINTS, 0, STAR_COUNT);
       gl.bindVertexArray(null);
     },

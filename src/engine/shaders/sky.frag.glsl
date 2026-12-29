@@ -6,6 +6,7 @@ uniform vec3 uBottom;
 uniform vec3 uAccent;
 uniform float uTime;
 uniform float uMotion;
+uniform float uDawn;
 
 in vec2 vUv;
 out vec4 outColor;
@@ -18,7 +19,7 @@ void main() {
   vec2 hazePos = vec2(0.5 + sin(uTime * 0.12 * uMotion) * 0.04, 0.06);
   vec2 d = (vUv - hazePos) * vec2(1.0, 2.2);
   float haze = exp(-dot(d, d) * 3.5);
-  color = mix(color, uAccent, haze * 0.16);
+  color = mix(color, uAccent, haze * (0.16 + 0.26 * uDawn));
 
   // Viñeta perimetral muy ligera.
   float vignette = smoothstep(0.35, 0.95, length(vUv - 0.5) * 1.25);

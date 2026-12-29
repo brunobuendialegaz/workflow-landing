@@ -1,5 +1,7 @@
 # 009 · Del scroll a la figura
 
+> Sustituida por [010](010-un-toque-una-transicion.md).
+
 **Problema.** Convertir el scroll en "forma A, forma B y cuánto de cada una", decidir cuándo cambia la
 figura y dónde se miden las secciones.
 

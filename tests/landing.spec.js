@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // Literales a propósito: quien aprende debe romperlos y ver fallar la prueba.
 const H1 = 'Un ThinkPad, siempre encendido.';
+const H2 = 'Un resumen breve antes de empezar.';
 const TAB_TITLE = 'Un día con mi asistente de IA';
 
 /** @param {import('@playwright/test').Page} page */
@@ -15,6 +16,51 @@ function trackErrors(page) {
   return errors;
 }
 
+/** @param {import('@playwright/test').Page} page */
+async function expectIdle(page) {
+  await expect(page.locator('html')).toHaveAttribute('data-busy', 'false');
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function expectTwoTitlesVisible(page) {
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('h1')).toHaveText(H1);
+  await expect(page.locator('h2')).toHaveText(H2);
+  await page.locator('h2').scrollIntoViewIfNeeded();
+  await expect(page.locator('h2')).toBeVisible();
+  const opacities = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-scene]')].map((s) => getComputedStyle(s).opacity)
+  );
+  expect(opacities).toEqual(['1', '1']);
+}
+
+/** @param {import('@playwright/test').Page} page @param {{ x: number, y: number, width: number, height: number }} clip */
+async function meanColor(page, clip) {
+  const buffer = await page.screenshot({ clip });
+  const base64 = buffer.toString('base64');
+  return page.evaluate(async (url) => {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    const n = data.length / 4;
+    for (let i = 0; i < data.length; i += 4) {
+      r += data[i];
+      g += data[i + 1];
+      b += data[i + 2];
+    }
+    return [r / n, g / n, b / n];
+  }, `data:image/png;base64,${base64}`);
+}
+
 test('carga con WebGL2', async ({ page }) => {
   // Si fallase, la web no se sirve bien bajo /workflow-landing o el motor no arranca.
   const errors = trackErrors(page);
@@ -26,6 +72,7 @@ test('carga con WebGL2', async ({ page }) => {
   await expect(h1).toHaveText(H1);
   await expect(page.locator('canvas.stage-canvas')).toHaveCount(1);
   await expect(page.locator('html')).toHaveClass(/has-canvas/);
+  await expect(page.locator('html')).toHaveClass(/is-stepped/);
   // Deja correr dos fotogramas: un error del bucle de dibujo saltaría aquí.
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
@@ -34,13 +81,14 @@ test('carga con WebGL2', async ({ page }) => {
 });
 
 test('?nowebgl=1&debug=1 cae al fallback CSS', async ({ page }) => {
-  // Si fallase, el atajo sin WebGL dejaría canvas o clase has-canvas u ocultaría el texto.
+  // Si fallase, el atajo sin WebGL dejaría canvas, ocultaría texto o activaría el modo pasos.
   const errors = trackErrors(page);
   await page.goto('./?nowebgl=1&debug=1');
-  await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('.debug-hud')).toContainText('fallback CSS');
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveClass(/has-canvas/);
+  await expect(page.locator('html')).not.toHaveClass(/is-stepped/);
+  await expectTwoTitlesVisible(page);
   expect(errors).toEqual([]);
 });
 
@@ -55,43 +103,223 @@ test('sin WebGL2 cae al fallback CSS', async ({ page }) => {
     };
   });
   await page.goto('./?debug=1');
-  await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('.debug-hud')).toContainText('fallback CSS');
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveClass(/has-canvas/);
+  await expect(page.locator('html')).not.toHaveClass(/is-stepped/);
+  await expectTwoTitlesVisible(page);
   expect(errors).toEqual([]);
 });
 
-test('?debug=1: la forma pasa de 0.00 a 1.00 al bajar y vuelve al subir', async ({ page }) => {
-  // Si fallase, el scroll no estaría mezclando las poses o el encuadre se mediría mal.
+test('rueda avanza y vuelve, ignora un gesto extra mientras dura y remolino > 0.50', async ({ page }) => {
+  // Si fallase, un gesto no lanzaría una sola transición o el remolino no se dispararía.
   const errors = trackErrors(page);
   await page.goto('./?debug=1');
+  const html = page.locator('html');
   const hud = page.locator('.debug-hud');
+  await expect(html).toHaveClass(/is-stepped/);
+  await expectIdle(page);
   await expect(hud).toContainText('forma 0.00');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(hud).toContainText('remolino 0.00');
+
+  await page.mouse.move(400, 300);
+  await page.mouse.wheel(0, 120);
+  await expect(html).toHaveAttribute('data-busy', 'true');
+  // Gesto opuesto durante la transición: se ignora sin encolar.
+  await page.mouse.wheel(0, -120);
+  await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 6000 });
+  await expect(page).toHaveURL(/#summary$/);
   await expect(hud).toContainText('forma 1.00');
-  // Un alto muy distinto: con medidas viejas, el fondo de la página no llegaría a 1.00.
-  await page.setViewportSize({ width: 900, height: 500 });
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(hud).toContainText('forma 1.00');
-  await page.evaluate(() => window.scrollTo(0, 0));
+  const text = await hud.textContent();
+  const swirl = Number(/remolino ([0-9.]+)/.exec(text ?? '')?.[1] ?? '0');
+  expect(swirl).toBeGreaterThan(0.5);
+
+  await page.waitForTimeout(250);
+  await page.mouse.wheel(0, -120);
+  await expect(html).toHaveAttribute('data-busy', 'true');
+  await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 6000 });
+  await expect(page).toHaveURL(/#laptop$/);
   await expect(hud).toContainText('forma 0.00');
   expect(errors).toEqual([]);
+});
+
+test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
+  // Si fallase, las flechas/Page/Space no moverían la escena o robarían teclas a un control.
+  const errors = trackErrors(page);
+  await page.goto('./?debug=1');
+  const html = page.locator('html');
+  const hud = page.locator('.debug-hud');
+  await expectIdle(page);
+
+  /** @param {string} key @param {string} hash @param {string} form */
+  async function pressAndWait(key, hash, form) {
+    await page.keyboard.press(key);
+    await expect(html).toHaveAttribute('data-busy', 'true');
+    await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 6000 });
+    await expect(page).toHaveURL(new RegExp(`${hash}$`));
+    await expect(hud).toContainText(`forma ${form}`);
+  }
+
+  await pressAndWait('ArrowDown', '#summary', '1.00');
+  await pressAndWait('Home', '#laptop', '0.00');
+  await pressAndWait('End', '#summary', '1.00');
+  await pressAndWait('PageUp', '#laptop', '0.00');
+  await pressAndWait('Space', '#summary', '1.00');
+
+  await page.evaluate(() => {
+    const button = document.createElement('button');
+    button.id = 'probe';
+    button.textContent = 'probe';
+    document.body.append(button);
+    button.focus();
+  });
+  const busyNow = () => page.evaluate(() => document.documentElement.dataset.busy);
+  for (const key of ['ArrowUp', 'Space', 'Control+ArrowUp', 'Control+Space']) {
+    await page.keyboard.press(key);
+    expect(await busyNow()).toBe('false');
+  }
+  await expect(page).toHaveURL(/#summary$/);
+  await expect(hud).toContainText('forma 1.00');
+  expect(errors).toEqual([]);
+});
+
+test('./?debug=1#summary arranca en summary', async ({ page }) => {
+  // Si fallase, el hash inicial se ignoraría o empezaría animando desde laptop.
+  const errors = trackErrors(page);
+  await page.goto('./?debug=1#summary');
+  const html = page.locator('html');
+  const hud = page.locator('.debug-hud');
+  await expect(html).toHaveClass(/is-stepped/);
+  await expectIdle(page);
+  await expect(hud).toContainText('forma 1.00');
+  await expect(hud).toContainText('remolino 0.00');
+  await expect(page).toHaveURL(/#summary$/);
+  const opacities = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-scene]')].map((s) => s.style.opacity)
+  );
+  expect(opacities).toEqual(['0', '1']);
+  expect(errors).toEqual([]);
+});
+
+test.describe('con dedo', () => {
+  test.use({ hasTouch: true });
+
+  test('un deslizamiento avanza y un toque corto no', async ({ page, context }) => {
+    // Si fallase, el dedo no distinguiría un gesto de un toque o cambiaría dos escenas.
+    const errors = trackErrors(page);
+    await page.goto('./?debug=1');
+    const html = page.locator('html');
+    await expect(html).toHaveClass(/is-stepped/);
+    await expectIdle(page);
+    const client = await context.newCDPSession(page);
+    // Hora fija para cada evento: sin gráfica, el navegador de pruebas tarda y el gesto parecería lento.
+    let clock = Date.now() / 1000;
+    const touch = (type, points) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints: points, timestamp: (clock += 0.05) });
+
+    await touch('touchStart', [{ x: 300, y: 400 }]);
+    await touch('touchEnd', []);
+    expect(await page.evaluate(() => document.documentElement.dataset.busy)).toBe('false');
+
+    await touch('touchStart', [{ x: 300, y: 500 }]);
+    await touch('touchMove', [{ x: 300, y: 420 }]);
+    await touch('touchMove', [{ x: 300, y: 340 }]);
+    await touch('touchEnd', []);
+    await expect(html).toHaveAttribute('data-busy', 'true');
+    await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 6000 });
+    await expect(page).toHaveURL(/#summary$/);
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe('con reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('?debug=1: la forma muestra 0.00 arriba y 1.00 abajo', async ({ page }) => {
-    // Si fallase, el modo estático no actualizaría la pose mostrada al hacer scroll.
+  test('de inicio: sin is-stepped y el scroll cambia la forma', async ({ page }) => {
+    // Si fallase, el modo estático activaría pasos u ocultaría el texto al hacer scroll.
     const errors = trackErrors(page);
     await page.goto('./?debug=1');
+    const html = page.locator('html');
     const hud = page.locator('.debug-hud');
+    await expect(html).toHaveClass(/has-canvas/);
+    await expect(html).not.toHaveClass(/is-stepped/);
     await expect(hud).toContainText('forma 0.00');
+    await expect(hud).toContainText('remolino 0.00');
+    await expectTwoTitlesVisible(page);
+
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(hud).toContainText('forma 1.00');
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(hud).toContainText('forma 0.00');
     expect(errors).toEqual([]);
   });
+});
+
+test('reduced motion en caliente quita y recupera el modo pasos', async ({ page }) => {
+  // Si fallase, cambiar la preferencia en caliente dejaría el texto oculto o sin pasos.
+  const errors = trackErrors(page);
+  await page.goto('./?debug=1');
+  const html = page.locator('html');
+  const hud = page.locator('.debug-hud');
+  await expect(html).toHaveClass(/is-stepped/);
+  await expectIdle(page);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(html).not.toHaveClass(/is-stepped/);
+  expect(await html.getAttribute('data-busy')).toBeNull();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(hud).toContainText('forma 1.00');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(hud).toContainText('forma 0.00');
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(html).toHaveClass(/is-stepped/);
+  await expectIdle(page);
+  await expect(hud).toContainText('forma 0.00');
+  expect(errors).toEqual([]);
+});
+
+test('webglcontextlost quita has-canvas e is-stepped y deja todo visible', async ({ page }) => {
+  // Si fallase, perder la gráfica dejaría el texto oculto o el modo pasos colgado.
+  const errors = trackErrors(page);
+  await page.goto('./?debug=1');
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/has-canvas/);
+  await expect(html).toHaveClass(/is-stepped/);
+  await page.evaluate(() => {
+    const canvas = document.querySelector('canvas.stage-canvas');
+    const gl = canvas instanceof HTMLCanvasElement ? canvas.getContext('webgl2') : null;
+    const ext = gl?.getExtension('WEBGL_lose_context');
+    if (ext) ext.loseContext();
+    else canvas?.dispatchEvent(new Event('webglcontextlost'));
+  });
+  await expect(html).not.toHaveClass(/has-canvas/);
+  await expect(html).not.toHaveClass(/is-stepped/);
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.locator('.debug-hud')).toContainText('fallback CSS');
+  const state = await page.evaluate(() => ({
+    busy: document.documentElement.hasAttribute('data-busy'),
+    opacities: [...document.querySelectorAll('[data-scene]')].map((s) => getComputedStyle(s).opacity),
+  }));
+  expect(state.busy).toBe(false);
+  expect(state.opacities).toEqual(['1', '1']);
+  await expectTwoTitlesVisible(page);
+  expect(errors).toEqual([]);
+});
+
+test('reduced motion: el cielo de laptop y summary tiene colores distintos', async ({ page }) => {
+  // Si fallase, la paleta de la escena no llegaría al cielo o el scroll no la cambiaría.
+  const errors = trackErrors(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?debug=1');
+  const hud = page.locator('.debug-hud');
+  await expect(hud).toContainText('forma 0.00');
+  const clip = { x: 480, y: 24, width: 80, height: 48 };
+  const laptop = await meanColor(page, clip);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(hud).toContainText('forma 1.00');
+  const summary = await meanColor(page, clip);
+  const diff = Math.hypot(laptop[0] - summary[0], laptop[1] - summary[1], laptop[2] - summary[2]);
+  expect(diff).toBeGreaterThan(60);
+  expect(errors).toEqual([]);
 });

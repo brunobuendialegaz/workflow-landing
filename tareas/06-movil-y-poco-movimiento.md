@@ -6,10 +6,10 @@
 
 **Leer.** `docs/ARQUITECTURA.md` (Cuando algo no está, Rendimiento).
 
-**Tocar.** `ui/controls.js` (pausa, anterior y siguiente), `engine/`, `styles/`, `landing.spec.js`.
+**Tocar.** `ui/controls.js` (pausa), `engine/`, `styles/`, `landing.spec.js`.
 
-**Terminado cuando.** Con `prefers-reduced-motion` no hay movimiento continuo ni imán; hay botón de
-pausa; las flechas del teclado siguen siendo del navegador; en móvil hay menos puntos y el texto no
+**Terminado cuando.** Con `prefers-reduced-motion` no hay movimiento continuo y el scroll es el
+normal; hay botón de pausa; en móvil hay menos puntos y el texto no
 choca con la nube; con la pestaña oculta no se dibuja. Pruebas en verde.
 
 **Cómo comprobarlo.** Vista previa en tamaño móvil y emulando poco movimiento; móvil real.

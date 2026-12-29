@@ -1,26 +1,27 @@
 # Progreso
 
 ## Estado
-Tarea 03 hecha en local, sin publicar. Publicado, solo la primera pantalla:
-https://brunobuendialegaz.github.io/workflow-landing/
+Tarea 04 hecha y sin publicar: un toque lanza la transición; la mañana es un amanecer azul.
+Publicado está lo de la 03: https://brunobuendialegaz.github.io/workflow-landing/
 
 ## Hecho
 - 00–02: proyecto, motor WebGL2, escena `laptop`, capas y color, pruebas y Pages al hacer push.
-- 03: escena `summary` (sobre); el scroll transforma la nube (`scroll/`). 11 + 5 pruebas.
+- 03: escena `summary` (sobre); el scroll transformaba la nube.
+- 04: pasos por tiempo (`steps/`), remolino, destellos, `#` por escena. 19 + 11 pruebas.
 
 ## Decisiones
-- Astro, WebGL2 a mano, JS con JSDoc, scroll nativo, GitHub Pages. Ver `docs/decisiones/` (001–009).
+- Astro, WebGL2 a mano, JS con JSDoc, GitHub Pages. Ver `docs/decisiones/` (001–010).
+- 010: un toque, una transición; índice fijo sin horas; una página por escena (04b).
 - Los agentes escriben; cada tarea deja un reto. Sonido e inglés, al final.
-- El CSS coloca la figura. Una capa por fichero. Medir va en `scroll/measure.js`.
+- El CSS coloca la figura. Una capa por fichero.
 
 ## Pendiente
+- Probar en móvil, panel táctil y ratón reales: un gesto, un paso.
 - Ver los 60 fps con el portátil en modo equilibrado (en ahorro el navegador topa en 30).
-- Probar en un móvil real: arrastre con el dedo, velo del texto y scroll entre escenas.
 - Confirmar: el CSS coloca la figura y `es.json` lleva una clave `page`.
-- `main.js` tiene 215 líneas: solo conecta piezas; partir si vuelve a crecer.
 - Retos 01 y 01b: colores y una línea de `laptop.js`; `sky.glow` y partículas de primer plano.
 - Reto 02: romper `H1` en `tests/landing.spec.js`, ver el fallo con `npm test` y arreglarlo.
-- Reto 03: en `tests/progress.test.js`, qué mezcla hay con el scroll a mitad de tramo.
+- Reto 04: duración de una fase (`TIMING`) y fuerza del remolino (`SWIRL_STRENGTH`).
 
 ## Siguiente
-- `tareas/04-cielo-textos-e-iman.md`. Ojo: cada push a `main` publica la web.
+- `tareas/04b-indice-y-paginas.md`. Ojo: cada push a `main` publica la web.

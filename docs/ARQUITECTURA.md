@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Estado: **primera pantalla construida** (tarea 01). Lo marcado como (pendiente) aún no existe.
+> Estado: **primera pantalla con sus capas** (tareas 01 y 01b). Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 El scroll se convierte en un número ("vamos por aquí"). Las escenas describen qué forma y qué color
@@ -13,17 +13,19 @@ src/
   scenes/index.js      ÚNICA lista de escenas, su orden y el tipo `Scene`
   scenes/<id>.js       una escena: cielo, duración y formas
   scenes/shapes.js     azar con semilla y figuras reutilizables (línea, plano, anillo, mancha)
+  engine/palette.js    hexToRgb y toPalette: colores de la escena a RGB 0..1
   engine/gl.js         contexto WebGL2, compilación de shaders y tamaño del lienzo
-  engine/sky.js        dibuja el fondo
-  engine/cloud.js      dibuja la nube
   engine/frame.js      encaja la figura en el hueco que deja el CSS (función pura)
-  engine/shaders/      sky y cloud, cada uno con .vert (dónde) y .frag (de qué color)
+  engine/renderer.js   tipos RenderState / Layer, y orden de las capas
+  engine/layers/       una capa por fichero: sky, stars, sea, cloud, foreground
+  engine/shaders/      un .vert y un .frag por capa; point.frag se comparte entre las de puntos
   scroll/progress.js   (pendiente) scroll + alturas reales → posición en la historia
+  ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
   ui/text.js           (pendiente) resalta el texto de la escena activa
   ui/controls.js       (pendiente) pausa, anterior y siguiente
   styles/              tokens.css, base.css, scenes.css
   pages/index.astro    genera el HTML al compilar
-  main.js              conecta las piezas y lleva el bucle de dibujo
+  main.js              conecta las piezas, lleva el montaje y el bucle de dibujo
   debug.js             la pastilla de ?debug=1
 tests/                 (pendiente) progress.test.js (Vitest) y landing.spec.js (Playwright)
 scripts/skills.sh      skills de los agentes (no forma parte de la web)
@@ -36,18 +38,31 @@ al compilar │                   ├─▶ pages/index.astro ─▶ HTML con lo
             └─ scenes/index.js ─┘
                      │
 en el navegador      ▼
-  scroll ─▶ scroll/progress.js ─▶ main.js ─┬─▶ engine/ (cielo + nube) ─▶ <canvas>
-   (pendiente)                             └─▶ ui/ (texto activo, controles) (pendiente)
+  scroll ─▶ scroll/progress.js ─▶ main.js ─┬─▶ engine/renderer.js ─▶ capas ─▶ <canvas>
+   (pendiente)                             ├─▶ ui/pointer.js (parallax, touch, push)
+                                           └─▶ ui/ (texto activo, controles) (pendiente)
 ```
 Las flechas van en un sentido: `engine/` no conoce escenas concretas, `scenes/` no conoce el motor y
-`progress.js` no toca el DOM.
+`progress.js` no toca el DOM. La lista y el orden de las capas viven en `engine/renderer.js`
+(decisión [008](decisiones/008-lista-de-capas.md)); añadir o quitar una es un fichero en `layers/` y
+una línea en esa lista.
 
-## Recorrido de un dato
-Hoy, con una sola forma:
-1. `scenes/laptop.js` describe el portátil como una función que devuelve puntos.
-2. Al arrancar, `main.js` los genera una vez y `engine/cloud.js` los sube a la tarjeta gráfica.
-3. `engine/frame.js` calcula dónde y a qué tamaño caben, según la caja que ha colocado el CSS.
-4. Cada fotograma, `shaders/cloud.vert.glsl` coloca cada punto y `cloud.frag.glsl` lo pinta.
+## Flujo de dibujo
+1. `scenes/laptop.js` describe el portátil como una función que devuelve puntos; `main.js` los genera
+   y `layers/cloud.js` los sube una vez a la tarjeta gráfica.
+2. Al cambiar el tamaño, `engine/frame.js` calcula dónde y a qué tamaño cabe la figura dentro de la
+   caja `[data-figure]` que coloca el CSS.
+3. `main.js` mantiene el tiempo, el montaje inicial (`assembly`, que solo sube), el estado del
+   puntero y el número de puntos, y arma un `RenderState` por fotograma.
+4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sea` → `cloud` →
+   `foreground` (las cuatro últimas con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
+   su VAO y lee solo los campos de `RenderState` que necesita.
+5. `ui/pointer.js` escucha `pointermove`, `pointerdown`, las sueltas y `blur` sin bloquear el scroll
+   (sin `preventDefault`). Suaviza con `dt` el parallax y el empuje; si no hay puntero (o el ratón
+   lleva 1,5 s quieto) vuelve a un balanceo automático lento.
+6. El CSS nuevo de la escena cuelga de `html.has-canvas`, que `main.js` pone tras crear el
+   renderer y quita si se pierde el contexto. Sin esa clase (sin JS, `?nowebgl=1` o fallo) la página
+   se ve igual que antes.
 
 Desde la tarea 03, `progress.js` devolverá `{ escena, poseA, poseB, mezcla }` y el shader colocará
 cada punto entre su posición en A y en B.
@@ -56,13 +71,18 @@ cada punto entre su posición en A y en B.
 El CSS, no el JavaScript. Cada escena tiene dos cajas: el texto y un hueco vacío
 (`[data-figure]`). `styles/scenes.css` las pone en columnas (pantallas anchas) o en filas (móvil).
 `main.js` mide el hueco y `frame.js` mete la figura dentro, así que texto y figura no se pisan.
-Para cambiar la composición solo se toca el CSS.
+Para cambiar la composición solo se toca el CSS. En móvil o vertical, `scenes.css` añade bajo el
+texto un velo oscuro (`.scene-text::before`) solo cuando existe `has-canvas`, para que se lea sobre
+el mar de datos; en la composición apaisada el velo se oculta.
 
 ## Contrato de una escena
 ```js
 export default {
   id: 'relay',                              // misma clave que en es.json
-  sky: { top: '#…', bottom: '#…', accent: '#…' },
+  sky: {
+    top: '#…', bottom: '#…', accent: '#…',
+    glow: ['#…', '#…', '#…'],               // 3 colores: portátil, mar y primer plano
+  },
   length: 2,                                // alto de su sección, en pantallas
   poses: [plan, critique, write, review],   // una o varias formas seguidas
 };
@@ -71,6 +91,9 @@ export default {
 - Coordenadas de -1 a 1; el motor las adapta a la pantalla. La figura cabe en x ±0.85 e y ±0.68
   (`fitBox` en `shapes.js`); fuera solo va el halo.
 - Los puntos van **barajados** con la semilla: dibujar solo los primeros N sigue mostrando la figura.
+- `sky.glow` es una tupla de tres colores hexadecimales en ese orden. El cielo solo usa `top`,
+  `bottom` y `accent`; `cloud`, `sea` y `foreground` reciben los tres `glow` ya convertidos a RGB
+  (`toPalette` en `main.js`).
 
 **Añadir una escena:** crear `scenes/<id>.js`, ponerla en `scenes/index.js` y escribir su texto en
 `es.json`. **Quitarla:** borrar esas tres cosas. Ninguna otra escena cambia. Si falta el texto, la
@@ -79,18 +102,18 @@ compilación falla.
 ## Cuando algo no está
 | Situación | Qué pasa |
 |---|---|
-| Sin JS | Todo el texto visible; fondo de CSS |
-| Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS. Si se pierde el contexto, hasta recargar |
-| `prefers-reduced-motion` | Un fotograma fijo. (Pendiente: sin imán y cambio de forma con fundido) |
-| Móvil | Menos puntos y texto en la franja inferior |
+| Sin JS | Todo el texto visible; fondo de CSS; sin clase `has-canvas` |
+| Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS. Si se pierde el contexto, se quita `has-canvas` y se sigue en el degradado hasta recargar |
+| `prefers-reduced-motion` | Un fotograma fijo y montado; parallax y empuje a cero, sin reacción al puntero (también al cambiarlo en caliente) |
+| Móvil | Menos puntos, mar con 96 columnas en vez de 144 y velo inferior para el texto |
 
 El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha arrancado.
 
 ## Rendimiento (objetivos)
 | Qué | Objetivo |
 |---|---|
-| JavaScript | menos de 35 KB comprimido (hoy, unos 5,5 KB) |
-| Puntos | 12–16 mil en portátil, 4–6 mil en móvil (hoy 14 000 y 5 000) |
+| JavaScript | menos de 35 KB comprimido |
+| Puntos | 12–16 mil en portátil, 4–6 mil en móvil (la figura: 14 000 y 5 000; más estrellas, mar y primer plano) |
 | Resolución | `devicePixelRatio` máximo 1,5 |
 | Fotogramas | 60 por segundo en una Intel Iris Xe; en pausa si la pestaña está oculta |
 

@@ -2,7 +2,7 @@
 
 **Problema.** Una sola nube casi sin color, con un balanceo leve, resulta sosa, sobre todo en móvil.
 
-**Opciones** (probadas en `docs/referencias/demo-capas.html`).
+**Opciones** (probadas en una demo, que está en el historial de git: commit `9ae47db`).
 - Dejarlo como estaba: ligero, pero plano.
 - Ambiente: cielo vivo, estrellas y primer plano.
 - Profundidad: lo anterior, más mar de datos y color en la figura.

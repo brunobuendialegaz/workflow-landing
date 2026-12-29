@@ -2,6 +2,11 @@ main {
   position: relative;
 }
 
+.has-canvas main {
+  touch-action: pan-y pinch-zoom;
+  overflow-x: clip;
+}
+
 .scene {
   min-height: 100svh;
   display: grid;
@@ -15,6 +20,24 @@ main {
 
 .scene-text {
   max-width: 30rem;
+}
+
+.has-canvas .scene-text {
+  position: relative;
+  isolation: isolate;
+  text-shadow: 0 1px 14px rgb(5 8 20 / 90%);
+}
+
+.has-canvas .scene-text::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: calc(-1 * var(--margin-x));
+  width: 100vw;
+  top: -56px;
+  bottom: calc(-1 * var(--margin-bottom));
+  background: linear-gradient(transparent, rgb(8 8 22 / 78%));
+  pointer-events: none;
 }
 
 .scene-moment {
@@ -59,5 +82,9 @@ main {
     grid-column: 1;
     grid-row: 1;
     align-self: center;
+  }
+
+  .has-canvas .scene-text::before {
+    display: none;
   }
 }

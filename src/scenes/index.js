@@ -6,6 +6,7 @@ import laptop from './laptop.js';
  * @property {string} top
  * @property {string} bottom
  * @property {string} accent
+ * @property {readonly [string, string, string]} glow
  */
 
 /**

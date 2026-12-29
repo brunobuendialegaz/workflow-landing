@@ -1,13 +1,16 @@
 import { scenes } from './scenes/index.js';
 import { MAX_POINTS, frame } from './engine/frame.js';
 import { createContext, resizeCanvas } from './engine/gl.js';
-import { createSky } from './engine/sky.js';
-import { createCloud } from './engine/cloud.js';
+import { toPalette } from './engine/palette.js';
+import { createRenderer } from './engine/renderer.js';
+import { createPointer } from './ui/pointer.js';
 import { createHud } from './debug.js';
 
 const params = new URLSearchParams(window.location.search);
 const hud = params.get('debug') === '1' ? createHud() : null;
 const scene = scenes[0];
+const sceneSky = toPalette(scene.sky);
+const root = document.documentElement;
 
 function fallback() {
   hud?.status('fallback CSS · 0 pts');
@@ -26,49 +29,64 @@ function start() {
   canvas.className = 'stage-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   stage.append(canvas);
-
   const figureEl = figure;
+  const pointer = createPointer();
 
   try {
     const context = createContext(canvas);
     if (!context) throw new Error('WebGL2 no disponible.');
     const gl = context;
     const points = scene.poses[0](MAX_POINTS, 7);
-    const sky = createSky(gl);
-    const cloud = createCloud(gl, points);
+    const renderer = createRenderer(gl, points);
+    root.classList.add('has-canvas');
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     let motion = mq.matches ? 0 : 1;
+    let assembly = motion === 0 ? 1 : 0;
     let raf = 0;
     let lastTs = 0;
     let time = 0;
     let count = MAX_POINTS;
+    let aspect = 1;
+    let dpr = 1;
     /** @type {[number, number]} */
     let offset = [0, 0];
     /** @type {[number, number]} */
     let scale = [1, 1];
     let pointSize = 2.5;
 
-    function draw() {
-      sky.draw({ palette: scene.sky, time, motion });
-      cloud.draw({
-        count,
+    /** @returns {import('./engine/renderer.js').RenderState} */
+    function state() {
+      return {
+        time,
+        motion,
+        form: assembly,
+        dpr,
+        aspect,
+        parallax: motion ? pointer.parallax : [0, 0],
+        touch: motion ? pointer.touch : [9, 9],
+        push: motion ? pointer.push : 0,
         offset,
         scale,
         pointSize,
-        time,
-        motion,
-        accent: scene.sky.accent,
-      });
+        count,
+        palette: sceneSky,
+      };
+    }
+
+    function draw() {
+      renderer.draw(state());
     }
 
     /** @param {number} now */
     function tick(now) {
       raf = 0;
       if (lastTs === 0) lastTs = now;
-      const dt = Math.min((now - lastTs) / 1000, 0.1);
+      const dt = Math.min((now - lastTs) / 1000, 0.05);
       lastTs = now;
       time += dt;
+      assembly = Math.min(1, assembly + dt / 2.6);
+      pointer.update(dt, now, time);
       draw();
       hud?.tick(now, count);
       raf = requestAnimationFrame(tick);
@@ -101,19 +119,27 @@ function start() {
       count = fitted.count;
       offset = fitted.offset;
       scale = fitted.scale;
-      pointSize = fitted.pointSize * size.dpr;
+      pointSize = fitted.pointSize;
+      dpr = size.dpr;
+      aspect = size.width / size.height;
       draw();
       if (motion === 0) hud?.status(`estático · ${count} pts`);
     }
 
     function onVisibility() {
-      if (document.hidden) stopLoop();
-      else startLoop();
+      if (document.hidden) {
+        stopLoop();
+        pointer.reset();
+      } else {
+        startLoop();
+      }
     }
 
     function onMotionChange() {
+      pointer.reset();
       if (mq.matches) {
         motion = 0;
+        assembly = 1;
         stopLoop();
         draw();
         hud?.status(`estático · ${count} pts`);
@@ -133,6 +159,8 @@ function start() {
     // Si la gráfica se pierde, nos quedamos en el degradado CSS hasta recargar.
     canvas.addEventListener('webglcontextlost', () => {
       stopLoop();
+      pointer.destroy();
+      root.classList.remove('has-canvas');
       observer.disconnect();
       window.removeEventListener('resize', layout);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -145,6 +173,8 @@ function start() {
     if (motion !== 0) startLoop();
   } catch (error) {
     canvas.remove();
+    pointer.destroy();
+    root.classList.remove('has-canvas');
     console.warn(error instanceof Error ? error.message : error);
     fallback();
   }

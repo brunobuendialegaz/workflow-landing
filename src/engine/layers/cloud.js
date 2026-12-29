@@ -1,0 +1,69 @@
+import vertSrc from '../shaders/cloud.vert.glsl?raw';
+import fragSrc from '../shaders/point.frag.glsl?raw';
+import { createProgram } from '../gl.js';
+
+/** @typedef {import('../renderer.js').Layer} Layer */
+/** @typedef {import('../renderer.js').RenderState} RenderState */
+
+/**
+ * Sube una pose a la tarjeta gráfica y la dibuja como nube de puntos.
+ * @param {WebGL2RenderingContext} gl
+ * @param {Float32Array} points
+ * @returns {Layer}
+ */
+export function createCloud(gl, points) {
+  const program = createProgram(gl, vertSrc, fragSrc);
+  const vao = gl.createVertexArray();
+  if (!vao) throw new Error('No se pudo crear el VAO de la nube');
+  const buffer = gl.createBuffer();
+  if (!buffer) throw new Error('No se pudo crear el buffer de la nube');
+
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  const u = {
+    time: gl.getUniformLocation(program, 'uTime'),
+    motion: gl.getUniformLocation(program, 'uMotion'),
+    form: gl.getUniformLocation(program, 'uForm'),
+    dpr: gl.getUniformLocation(program, 'uDpr'),
+    offset: gl.getUniformLocation(program, 'uOffset'),
+    scale: gl.getUniformLocation(program, 'uScale'),
+    pointSize: gl.getUniformLocation(program, 'uPointSize'),
+    parallax: gl.getUniformLocation(program, 'uParallax'),
+    touch: gl.getUniformLocation(program, 'uTouch'),
+    push: gl.getUniformLocation(program, 'uPush'),
+    glow0: gl.getUniformLocation(program, 'uGlow0'),
+    glow1: gl.getUniformLocation(program, 'uGlow1'),
+    glow2: gl.getUniformLocation(program, 'uGlow2'),
+  };
+
+  return {
+    /** @param {RenderState} state */
+    draw({ count, offset, scale, pointSize, time, motion, form, dpr, parallax, touch, push, palette }) {
+      const [g0, g1, g2] = palette.glow;
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.useProgram(program);
+      gl.bindVertexArray(vao);
+      gl.uniform1f(u.time, time);
+      gl.uniform1f(u.motion, motion);
+      gl.uniform1f(u.form, form);
+      gl.uniform1f(u.dpr, dpr);
+      gl.uniform2f(u.offset, offset[0], offset[1]);
+      gl.uniform2f(u.scale, scale[0], scale[1]);
+      gl.uniform1f(u.pointSize, pointSize);
+      gl.uniform2f(u.parallax, parallax[0], parallax[1]);
+      gl.uniform2f(u.touch, touch[0], touch[1]);
+      gl.uniform1f(u.push, push);
+      gl.uniform3f(u.glow0, g0[0], g0[1], g0[2]);
+      gl.uniform3f(u.glow1, g1[0], g1[1], g1[2]);
+      gl.uniform3f(u.glow2, g2[0], g2[1], g2[2]);
+      gl.drawArrays(gl.POINTS, 0, count);
+      gl.bindVertexArray(null);
+    },
+  };
+}

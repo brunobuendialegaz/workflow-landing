@@ -161,7 +161,12 @@ export function pose(count, seed) {
 /** @satisfies {import('./index.js').Scene} */
 const laptop = {
   id: /** @type {const} */ ('laptop'),
-  sky: { top: '#0b1222', bottom: '#2d324c', accent: '#e8a87c' },
+  sky: {
+    top: '#0b1222',
+    bottom: '#2d324c',
+    accent: '#e8a87c',
+    glow: /** @type {readonly [string, string, string]} */ (['#ff8c66', '#b885ff', '#4debf2']),
+  },
   length: 1,
   poses: [pose],
 };

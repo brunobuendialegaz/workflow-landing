@@ -25,7 +25,7 @@ function isZoomed() {
 function isInteractive(target) {
   if (!(target instanceof Element)) return false;
   return Boolean(
-    target.closest('a,button,input,select,textarea,summary,[contenteditable],[role="button"],[role="link"]')
+    target.closest('button,input,select,textarea,summary,[contenteditable],[role="button"]')
   );
 }
 

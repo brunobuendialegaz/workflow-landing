@@ -1,56 +1,59 @@
 ---
-import { scenes } from '../scenes/index.js';
+import Base from '../layouts/Base.astro';
+import SceneIndex from '../components/SceneIndex.astro';
+import { scenes, slots } from '../scenes/index.js';
 import copy from '../content/es.json';
-import '../styles/tokens.css';
-import '../styles/base.css';
 import '../styles/scenes.css';
 
-const entries = scenes.map((scene) => {
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const moments = copy.moments as Record<string, string>;
+
+for (const scene of scenes) {
+  if (!slots.includes(scene.id)) {
+    throw new Error(`La escena "${scene.id}" no está en slots de src/scenes/index.js.`);
+  }
   const text = copy[scene.id];
-  if (!text || !text.moment?.trim() || !text.title?.trim() || !text.body?.trim()) {
+  if (!text?.title?.trim() || !text?.body?.trim()) {
     throw new Error(
-      `Falta texto obligatorio (moment, title o body) en src/content/es.json para la escena "${scene.id}".`
+      `Falta texto obligatorio (title o body) en src/content/es.json para la escena "${scene.id}".`
     );
   }
-  return { scene, text };
-});
+}
+for (const slot of slots) {
+  if (!moments[slot]?.trim()) {
+    throw new Error(`Falta el nombre de la franja "${slot}" en moments de src/content/es.json.`);
+  }
+}
 
-const sky = scenes[0].sky;
-const skyVars = `--sky-top:${sky.top};--sky-bottom:${sky.bottom};--sky-accent:${sky.accent}`;
+const entries = scenes.map((scene) => ({ scene, text: copy[scene.id] }));
 ---
 
-<!doctype html>
-<html lang="es" style={skyVars}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{copy.page.title}</title>
-    <link rel="icon" href="data:," />
-    <meta name="description" content={copy.page.description} />
-  </head>
-  <body>
-    <div class="stage" data-stage aria-hidden="true"></div>
-    <main>
-      {
-        entries.map(({ scene, text }, index) => (
-          <section
-            class="scene"
-            id={scene.id}
-            data-scene={scene.id}
-            style={`--sky-accent:${scene.sky.accent};--sky-bottom:${scene.sky.bottom}`}
-          >
-            <div class="scene-figure" data-figure aria-hidden="true"></div>
-            <div class="scene-text">
-              <p class="scene-moment">{text.moment}</p>
-              {index === 0 ? <h1>{text.title}</h1> : <h2>{text.title}</h2>}
-              <p class="scene-body">{text.body}</p>
-            </div>
-          </section>
-        ))
-      }
-    </main>
-    <script>
-      import '../main.js';
-    </script>
-  </body>
-</html>
+<Base title={copy.page.title} description={copy.page.description} sky={scenes[0].sky}>
+  <div class="stage" data-stage aria-hidden="true"></div>
+  <main>
+    {
+      entries.map(({ scene, text }, index) => (
+        <section
+          class="scene"
+          id={scene.id}
+          data-scene={scene.id}
+          style={`--sky-accent:${scene.sky.accent};--sky-bottom:${scene.sky.bottom}`}
+        >
+          <div class="scene-figure" data-figure aria-hidden="true"></div>
+          <div class="scene-text">
+            <p class="scene-moment">{moments[scene.id]}</p>
+            {index === 0 ? <h1 id={`title-${scene.id}`}>{text.title}</h1> : <h2 id={`title-${scene.id}`}>{text.title}</h2>}
+            <p class="scene-body">{text.body}</p>
+            <a class="scene-more" href={`${base}${scene.id}/`} aria-describedby={`title-${scene.id}`}>
+              {copy.ui.more}
+            </a>
+          </div>
+        </section>
+      ))
+    }
+  </main>
+  <SceneIndex />
+  <script>
+    import '../main.js';
+  </script>
+</Base>

@@ -3,13 +3,24 @@
     "title": "Un día con mi asistente de IA",
     "description": "Infraestructura personal de agentes de IA: un ThinkPad siempre encendido y un relevo entre modelos."
   },
+  "ui": {
+    "indexLabel": "Franjas del día",
+    "more": "Más información",
+    "back": "Volver"
+  },
+  "moments": {
+    "laptop": "Alba",
+    "summary": "Mañana",
+    "request": "Media mañana",
+    "relay": "Mediodía",
+    "rules": "Tarde",
+    "care": "Noche"
+  },
   "laptop": {
-    "moment": "Alba",
     "title": "Un ThinkPad, siempre encendido.",
     "body": "Mientras el día empieza, el asistente ya está despierto en un portátil dedicado. Atiende desde el móvil y prepara el terreno antes de abrir el trabajo."
   },
   "summary": {
-    "moment": "Mañana",
     "title": "Un resumen breve antes de empezar.",
     "body": "Reúne en un solo mensaje lo importante de estudios, correo, agenda y actualidad. Sin ruido ni pestañas abiertas: solo lo que necesita atención hoy."
   }

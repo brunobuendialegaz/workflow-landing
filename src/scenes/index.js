@@ -24,5 +24,8 @@ import summary from './summary.js';
  * @property {readonly PoseFn[]} poses
  */
 
-// Única lista de escenas y su orden. Para añadir o quitar una, edita solo esto.
-export const scenes = [laptop, summary];
+// Franjas del día en orden. Para añadir o quitar una, edita solo esto.
+export const slots = ['laptop', 'summary', 'request', 'relay', 'rules', 'care'];
+
+// Única lista de escenas; el orden lo marca slots.
+export const scenes = [laptop, summary].sort((a, b) => slots.indexOf(a.id) - slots.indexOf(b.id));

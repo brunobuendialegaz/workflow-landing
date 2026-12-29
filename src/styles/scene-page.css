@@ -1,0 +1,55 @@
+main.scene-page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 2rem)
+    max(var(--margin-x), env(safe-area-inset-right, 0px))
+    calc(env(safe-area-inset-bottom, 0px) + 3rem)
+    max(var(--margin-x), env(safe-area-inset-left, 0px));
+}
+
+.scene-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: 2rem;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.scene-back:hover {
+  color: var(--sky-accent);
+}
+
+.scene-back:focus-visible {
+  outline: 2px solid var(--sky-accent);
+  outline-offset: 2px;
+  border-radius: 0.3rem;
+}
+
+.scene-page .scene-moment {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--sky-accent);
+}
+
+.scene-page h1 {
+  margin: 0 0 1rem;
+  font-family: var(--font-sans);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.scene-page .scene-body {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}

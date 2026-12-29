@@ -1,0 +1,181 @@
+:root {
+  --index-height: 3.5rem;
+  /* El cristal de la marca: relleno, borde y cuánto desenfoca lo de detrás. */
+  --glass: rgb(255 255 255 / 12%);
+  --glass-edge: rgb(255 255 255 / 30%);
+  --glass-blur: blur(10px) saturate(160%);
+}
+
+.scene-index {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-bar);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color: var(--ink-muted);
+}
+
+/* Solo cuando el texto puede pasar por debajo (página con scroll): se desenfoca, sin oscurecer.
+   Va en ::before para que la marca pueda desenfocar por su cuenta lo que tiene detrás. */
+html:not(.is-stepped) .scene-index::before,
+html:has(.scene[data-scrollable]) .scene-index::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.index-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  height: var(--index-height);
+  margin: 0 auto;
+}
+
+.index-list {
+  z-index: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.index-item {
+  display: flex;
+}
+
+.index-link,
+.index-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.index-link {
+  cursor: pointer;
+}
+
+.index-link[aria-current='location'] {
+  color: var(--ink);
+}
+
+.index-empty {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.index-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.index-link:focus-visible {
+  outline: 2px solid var(--sky-accent);
+  outline-offset: 2px;
+}
+
+/* La marca: una caja del tamaño de la franja activa, que se desliza hasta ella. */
+.index-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mark-w, 0px);
+  height: var(--mark-h, 0px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--mark-x, 0px), var(--mark-y, 0px), 0);
+}
+
+.scene-index[data-ready] .index-mark {
+  opacity: 1;
+}
+
+.scene-index[data-animated] .index-mark {
+  transition:
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Móvil: un punto por franja y uno mayor, de color, que es la marca. */
+@media (max-width: 39.99rem) {
+  .index-link::before,
+  .index-empty::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .index-mark::after {
+    content: '';
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 1px solid var(--glass-edge);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--sky-accent) 0 0.25rem, var(--glass) 0.3rem);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+
+/* Ordenador: los seis nombres en fila y la marca como una pastilla detrás. */
+@media (min-width: 40rem) {
+  .index-list {
+    gap: 0.25rem;
+  }
+
+  .index-link,
+  .index-empty {
+    min-width: 0;
+    min-height: 0;
+    padding: 0.5rem 0.85rem;
+  }
+
+  .index-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: nowrap;
+  }
+
+  .index-mark {
+    z-index: 0;
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+}

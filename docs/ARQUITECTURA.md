@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Estado: **dos escenas; un toque lanza la transición** (tarea 04). Lo marcado como (pendiente) aún no existe.
+> Estado: **dos escenas; un toque lanza la transición** (tarea 04b). Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
@@ -11,8 +11,8 @@ nada.
 ## Carpetas
 ```text
 src/
-  content/es.json      textos: `page` (título de la pestaña) y uno por escena (clave = id)
-  scenes/index.js      ÚNICA lista de escenas, su orden y el tipo `Scene`
+  content/es.json      textos: `page`, `moments` (nombre de cada franja), `ui` y uno por escena (clave = id)
+  scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene`
   scenes/<id>.js       una escena: cielo, duración y formas
   scenes/shapes.js     azar con semilla y figuras reutilizables (línea, plano, anillo, mancha)
   engine/palette.js    colores de la escena a RGB 0..1 y mezcla de dos paletas
@@ -26,17 +26,23 @@ src/
   ui/input.js          rueda, dedo y teclado → «una escena más» o «una menos»
   ui/scenes-view.js    qué texto se ve y qué escena pide el `#` de la dirección
   ui/measure.js        lee del DOM el encaje de cada figura
+  ui/scene-index.js    barra de franjas: coloca la marca y sigue a la escena visible
+  ui/stage.js          busca en el DOM el escenario, las secciones y sus figuras
   ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
-  ui/index.js          (pendiente, 04b) índice de franjas
   ui/controls.js       (pendiente) pausa
-  styles/              tokens.css, base.css, scenes.css
-  pages/index.astro    genera el HTML al compilar
+  styles/              tokens, base, scenes, index-bar (la barra) y scene-page (las páginas)
+  layouts/Base.astro   el <html> y <head> comunes
+  components/SceneIndex.astro  HTML de la barra de franjas
+  pages/index.astro    genera la portada al compilar
+  pages/[scene].astro  una página «Más información» por escena
   main.js              conecta las piezas y decide el modo (pasos o scroll normal)
   loop.js              reloj, estado de cada fotograma y bucle de dibujo
   debug.js             la pastilla de ?debug=1
 tests/
   landing.spec.js      pruebas de la página (Playwright)
+  scene-index.spec.js  pruebas de la barra y de las páginas
   transition.test.js   pruebas de steps/ (Vitest)
+  scenes.test.js       el orden de las escenas sigue al de las franjas
 vitest.config.js       Vitest solo recoge tests/*.test.js
 playwright.config.js   configuración de Playwright (servidor y Chromium)
 .github/workflows/deploy.yml  publicación en GitHub Pages al hacer push a main
@@ -59,6 +65,15 @@ en el navegador
 lista y el orden de las capas viven en `engine/renderer.js`
 (decisión [008](decisiones/008-lista-de-capas.md)); añadir o quitar una es un fichero en `layers/` y
 una línea en esa lista.
+
+## Barra de franjas y páginas
+`scenes/index.js` guarda las seis franjas en orden (`slots`); la barra las pinta todas y solo enlaza
+las que tienen escena. Son enlaces `#id` normales, así que funcionan sin JS. `ui/scene-index.js` mide
+la franja activa y escribe `--mark-x/y/w/h`; el CSS desliza hasta ahí la marca de cristal con una
+`transition`. En modo pasos un clic lanza la transición; fuera de él la marca sigue al scroll.
+
+Astro compila `pages/[scene].astro` una vez por escena (`getStaticPaths`): es como una función que
+devuelve un HTML por cada elemento de la lista (decisión [011](decisiones/011-indice-y-paginas.md)).
 
 ## Flujo de dibujo
 1. Cada escena describe sus formas como funciones que devuelven puntos; `main.js` las genera todas
@@ -93,9 +108,8 @@ completa. Sin esa clase la página es un documento normal con scroll.
 El CSS, no el JavaScript. Cada escena tiene dos cajas: el texto y un hueco vacío
 (`[data-figure]`). `styles/scenes.css` las pone en columnas (pantallas anchas) o en filas (móvil).
 `ui/measure.js` mide el hueco y `frame.js` mete la figura dentro, así que texto y figura no se pisan.
-Para cambiar la composición solo se toca el CSS. En móvil o vertical, `scenes.css` añade bajo el
-texto un velo oscuro (`.scene-text::before`) solo cuando existe `has-canvas`, para que se lea sobre
-el mar de datos y se desvanece por arriba y por abajo; en la composición apaisada se oculta.
+Para cambiar la composición solo se toca el CSS.
+No hay sombras ni velos bajo el texto.
 
 ## Contrato de una escena
 ```js
@@ -118,8 +132,8 @@ export default {
 - `sky.sparkle` (opcional, 0..1): estrellas teñidas con los dos primeros `glow` y horizonte cálido
   con `accent`. Lo usa la mañana.
 
-**Añadir una escena:** crear `scenes/<id>.js`, ponerla en `scenes/index.js` y escribir su texto en
-`es.json`. **Quitarla:** borrar esas tres cosas. Ninguna otra escena cambia. Si falta el texto, la
+**Añadir una escena:** crear `scenes/<id>.js`, importarla en `scenes/index.js` (su id debe estar en `slots`) y
+escribir su texto en `es.json`. **Quitarla:** borrar esas tres cosas. Ninguna otra escena cambia. Si falta el texto, la
 compilación falla.
 
 ## Cuando algo no está
@@ -128,7 +142,7 @@ compilación falla.
 | Sin JS | Todo el texto visible; fondo de CSS; sin clase `has-canvas` |
 | Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS. Si se pierde el contexto, se quita `has-canvas` y se sigue en el degradado hasta recargar |
 | `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente) |
-| Móvil | Menos puntos, mar con 96 columnas en vez de 144 y velo inferior para el texto |
+| Móvil | Menos puntos, mar con 96 columnas en vez de 144 y la barra en puntos |
 
 El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha arrancado.
 

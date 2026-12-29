@@ -1,0 +1,35 @@
+---
+import { scenes, slots } from '../scenes/index.js';
+import copy from '../content/es.json';
+import '../styles/index-bar.css';
+
+const labels = copy.moments as Record<string, string>;
+const items = slots.map((id) => ({
+  id,
+  label: labels[id],
+  hasScene: scenes.some((scene) => scene.id === id),
+}));
+---
+
+<nav class="scene-index" data-scene-index aria-label={copy.ui.indexLabel}>
+  <div class="index-track" data-index-track>
+    <ol class="index-list">
+      {
+        items.map(({ id, label, hasScene }) => (
+          <li class="index-item" data-slot={id}>
+            {hasScene ? (
+              <a class="index-link" href={`#${id}`}>
+                <span class="index-label">{label}</span>
+              </a>
+            ) : (
+              <span class="index-empty">
+                <span class="index-label">{label}</span>
+              </span>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+    <span class="index-mark" aria-hidden="true"></span>
+  </div>
+</nav>

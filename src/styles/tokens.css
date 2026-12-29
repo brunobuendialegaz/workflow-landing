@@ -6,7 +6,8 @@
   --sky-accent: #e8a87c;
   --font-sans: system-ui, sans-serif;
   --margin-x: clamp(1.25rem, 6vw, 5.5rem);
-  --margin-bottom: max(2rem, env(safe-area-inset-bottom));
+  --margin-bottom: calc(var(--index-height, 0px) + env(safe-area-inset-bottom, 0px) + 1.25rem);
   --z-stage: -1;
+  --z-bar: 5;
   --z-hud: 10;
 }

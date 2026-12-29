@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { scenes } from '../scenes/index.js';
+import copy from '../content/es.json';
+import '../styles/scene-page.css';
+
+export function getStaticPaths() {
+  return scenes.map((scene) => ({ params: { scene: scene.id }, props: { scene } }));
+}
+
+const { scene } = Astro.props;
+const moments = copy.moments as Record<string, string>;
+const moment = moments[scene.id];
+const text = copy[scene.id];
+if (!moment?.trim() || !text?.title?.trim() || !text?.body?.trim()) {
+  throw new Error(`Falta texto obligatorio para la escena "${scene.id}" en src/content/es.json.`);
+}
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Base title={`${moment} · ${copy.page.title}`} description={copy.page.description} sky={scene.sky}>
+  <main class="scene-page">
+    <a class="scene-back" href={`${base}#${scene.id}`}>{copy.ui.back}</a>
+    <p class="scene-moment">{moment}</p>
+    <h1>{text.title}</h1>
+    <p class="scene-body">{text.body}</p>
+  </main>
+</Base>

@@ -1,0 +1,27 @@
+---
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+interface Props {
+  title: string;
+  description: string;
+  sky: { top: string; bottom: string; accent: string };
+}
+
+const { title, description, sky } = Astro.props;
+const skyVars = `--sky-top:${sky.top};--sky-bottom:${sky.bottom};--sky-accent:${sky.accent}`;
+---
+
+<!doctype html>
+<html lang="es" style={skyVars}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="icon" href="data:," />
+    <meta name="description" content={description} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

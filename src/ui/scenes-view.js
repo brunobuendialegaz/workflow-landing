@@ -16,6 +16,29 @@ export function sceneFromHash(ids, hash) {
 }
 
 /**
+ * Índice de la sección más centrada en la ventana.
+ * @param {readonly HTMLElement[]} sectionEls
+ * @param {number} viewHeight
+ * @returns {number}
+ */
+export function visibleScene(sectionEls, viewHeight) {
+  if (!sectionEls.length) return 0;
+  const center = viewHeight / 2;
+  let nearest = 0;
+  let nearestDist = Infinity;
+  for (let i = 0; i < sectionEls.length; i++) {
+    const rect = sectionEls[i].getBoundingClientRect();
+    if (rect.top <= center && rect.bottom > center) return i;
+    const dist = Math.abs((rect.top + rect.bottom) / 2 - center);
+    if (dist < nearestDist) {
+      nearestDist = dist;
+      nearest = i;
+    }
+  }
+  return nearest;
+}
+
+/**
  * Gestiona qué texto se ve en modo pasos y el scroll normal fuera de él.
  * @param {readonly HTMLElement[]} sectionEls
  * @param {readonly string[]} sceneIds
@@ -29,6 +52,7 @@ export function createSceneView(sectionEls, sceneIds) {
   function clearStyles(el) {
     el.style.opacity = '';
     el.style.pointerEvents = '';
+    el.inert = false;
   }
 
   return {
@@ -52,6 +76,7 @@ export function createSceneView(sectionEls, sceneIds) {
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
         }
+        el.inert = i !== index || textOpacity < 1;
       }
       if (index !== lastShown) {
         sectionEls[index].scrollTop = 0;
@@ -72,19 +97,7 @@ export function createSceneView(sectionEls, sceneIds) {
 
     /** @param {number} viewHeight */
     visible(viewHeight) {
-      const center = viewHeight / 2;
-      let nearest = 0;
-      let nearestDist = Infinity;
-      for (let i = 0; i < sectionEls.length; i++) {
-        const rect = sectionEls[i].getBoundingClientRect();
-        if (rect.top <= center && rect.bottom > center) return i;
-        const dist = Math.abs((rect.top + rect.bottom) / 2 - center);
-        if (dist < nearestDist) {
-          nearestDist = dist;
-          nearest = i;
-        }
-      }
-      return nearest;
+      return visibleScene(sectionEls, viewHeight);
     },
 
     /** @param {number} index */

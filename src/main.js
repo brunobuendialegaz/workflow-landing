@@ -6,6 +6,8 @@ import { createRenderer } from './engine/renderer.js';
 import { createPointer } from './ui/pointer.js';
 import { createInput } from './ui/input.js';
 import { createSceneView, sceneFromHash } from './ui/scenes-view.js';
+import { createSceneIndex } from './ui/scene-index.js';
+import { readStage } from './ui/stage.js';
 import { createStepper } from './steps/transition.js';
 import { createLoop } from './loop.js';
 import { createHud } from './debug.js';
@@ -13,24 +15,22 @@ import { createHud } from './debug.js';
 const params = new URLSearchParams(window.location.search);
 const hud = params.get('debug') === '1' ? createHud() : null;
 const root = document.documentElement;
-const sceneIds = scenes.map((s) => s.id);
+/** @type {string[]} */ const sceneIds = scenes.map((s) => s.id);
 const palettes = scenes.map((s) => toPalette(s.sky));
 const fallback = () => hud?.status('fallback CSS · 0 pts');
-
+const stageDom = readStage(scenes.length);
+const sectionEls = stageDom?.sectionEls ?? [];
+const indexNav = document.querySelector('[data-scene-index]');
+/** @type {(id: string) => void} */
+let goTo = () => {};
+const sceneBar = indexNav instanceof HTMLElement ? createSceneIndex(indexNav, sectionEls, (id) => goTo(id)) : null;
 function start() {
-  const stage = document.querySelector('[data-stage]');
-  const sectionEls = [...document.querySelectorAll('[data-scene]')].filter((el) => el instanceof HTMLElement);
-  /** @type {Element[]} */
-  const figureEls = [];
-  for (const section of sectionEls) {
-    const figure = section.querySelector('[data-figure]');
-    if (figure) figureEls.push(figure);
-  }
-  if (!stage || sectionEls.length !== scenes.length || figureEls.length !== sectionEls.length) {
+  if (!stageDom) {
     console.warn('Falta la estructura de la escena.');
     fallback();
     return;
   }
+  const { stage, figureEls } = stageDom;
   const canvas = document.createElement('canvas');
   canvas.className = 'stage-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -54,14 +54,17 @@ function start() {
   function startStep(move) {
     if (!move()) return false;
     if (stepped) root.dataset.busy = 'true';
+    sceneBar?.select(sceneIds[stepper.snapshot().to]);
     return true;
   }
+  const onGoTo = (/** @type {number} */ target) => startStep(() => stepper.goTo(target));
+  goTo = (id) => onGoTo(sceneIds.indexOf(id));
   const input = createInput({
     getActiveSection: () => sectionEls[view.active()],
     isBusy: () => stepper.snapshot().busy,
     count: scenes.length,
     onStep: (dir) => startStep(() => stepper.step(dir)),
-    onGoTo: (index) => startStep(() => stepper.goTo(index)),
+    onGoTo,
   });
   input.setEnabled(false);
   /** Única salida del modo pasos: reduced motion, contexto perdido o fallo de arranque.
@@ -69,6 +72,7 @@ function start() {
   function leaveSteps(dest) {
     stepped = false;
     stepper.jumpTo(dest);
+    sceneBar?.select(sceneIds[stepper.snapshot().to]);
     input.setEnabled(false);
     view.setStepped(false);
     loop?.measure();
@@ -97,9 +101,9 @@ function start() {
     });
     function onScroll() {
       if (motion !== 0 || !loop?.isReady()) return;
-      const index = view.visible(loop.getViewHeight());
-      if (index === stepper.snapshot().to) return;
-      stepper.jumpTo(index);
+      const scene = view.visible(loop.getViewHeight());
+      if (scene === stepper.snapshot().to) return;
+      stepper.jumpTo(scene);
       loop.draw();
       loop.staticStatus();
     }
@@ -113,6 +117,7 @@ function start() {
     function enterSteps(dest) {
       stepped = true;
       stepper.jumpTo(dest);
+      sceneBar?.select(sceneIds[stepper.snapshot().to]);
       view.setStepped(true);
       view.show(dest, 1);
       input.setEnabled(true);
@@ -180,7 +185,7 @@ function start() {
       fallback();
     });
   } catch (error) {
-    leaveSteps(0);
+    leaveSteps(sceneFromHash(sceneIds, location.hash));
     input.destroy();
     view.destroy();
     pointer.destroy();

@@ -98,33 +98,6 @@ html.is-stepped.is-zoomed .scene[data-scrollable] {
   color: var(--ink-muted);
 }
 
-.scene-more {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  margin-top: 1.25rem;
-  padding: 0.5rem 0.95rem;
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--radius);
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  color: var(--ink);
-  font-size: 0.9rem;
-  line-height: 1.2;
-  text-decoration: none;
-}
-
-.scene-more:hover {
-  border-color: var(--sky-accent);
-  color: var(--sky-accent);
-}
-
-.scene-more:focus-visible {
-  outline: 2px solid var(--sky-accent);
-  outline-offset: 2px;
-}
-
 @media (min-aspect-ratio: 1/1) and (min-width: 40rem) {
   .scene {
     grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
@@ -147,5 +120,58 @@ html.is-stepped.is-zoomed .scene[data-scrollable] {
     grid-row: 1;
     /* safe: si el texto no cabe, no se sale por arriba. */
     align-self: safe center;
+  }
+}
+
+/* Apaisado bajo: texto compacto y columna más ancha para que quepa sin desplazar. */
+@media (max-height: 32rem) and (min-aspect-ratio: 1/1) and (min-width: 40rem) {
+  .scene {
+    grid-template-columns: minmax(0, 48%) minmax(0, 1fr);
+    /* Solo arriba y abajo: el margen lateral es el de siempre (un escritorio bajo entra aquí). */
+    padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+    padding-bottom: calc(var(--index-height) + env(safe-area-inset-bottom) + 0.5rem);
+  }
+
+  .scene .scene-moment {
+    margin-bottom: 0.35rem;
+    font-size: 0.7rem;
+  }
+
+  .scene .scene-text h1,
+  .scene .scene-text h2 {
+    margin-bottom: 0.4rem;
+    font-size: clamp(1.5rem, min(4vw, 6.5dvh), 2.2rem);
+  }
+
+  .scene .scene-body {
+    max-width: none;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .scene .scene-actions {
+    margin-top: 0.6rem;
+  }
+}
+
+/* Móvil muy bajo (320×568): texto un poco más compacto para que no desplace. */
+@media (max-width: 39.99rem) and (max-height: 37rem) {
+  .scene .scene-moment {
+    margin-bottom: 0.4rem;
+  }
+
+  .scene .scene-text h1,
+  .scene .scene-text h2 {
+    margin-bottom: 0.4rem;
+    font-size: clamp(1.5rem, 7vw, 2rem);
+  }
+
+  .scene .scene-body {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .scene .scene-actions {
+    margin-top: 0.5rem;
   }
 }

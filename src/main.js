@@ -48,7 +48,6 @@ function start() {
   /** @param {() => boolean} move @returns {boolean} */
   function startStep(move) {
     if (!move()) return false;
-    controls.unpause();
     if (stepped) root.dataset.busy = 'true';
     sceneBar?.select(sceneIds[stepper.snapshot().to]);
     return true;

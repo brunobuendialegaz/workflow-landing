@@ -1,4 +1,4 @@
-import { MAX_POINTS, MAX_LIVE_POINTS, mixFrame } from './engine/frame.js';
+import { MAX_POINTS, MAX_LIVE_POINTS, isSmallView, mixFrame } from './engine/frame.js';
 import { resizeCanvas } from './engine/gl.js';
 import { mixPalette } from './engine/palette.js';
 import { cycleState } from './steps/cycle.js';
@@ -82,7 +82,7 @@ export function createLoop({
     let liveCount = 0;
     const liveFn = textScene.live;
     if (liveFn && cycle && liveAlpha > 0) {
-      liveCount = liveFn(liveBuffer, { cycle, mobile: viewWidth < 768 });
+      liveCount = liveFn(liveBuffer, { cycle, mobile: isSmallView({ width: viewWidth, height: viewHeight }) });
     }
     return {
       time, motion, form: assembly, dpr, aspect,
@@ -121,10 +121,11 @@ export function createLoop({
     stepper.advance(Math.min(rawDt, 0.25));
     const snap = stepper.snapshot();
     if (wasBusy && !snap.busy) onSettle(snap.to);
-    if (!paused) {
-      time += dt;
-      assembly = Math.min(1, assembly + dt / 2.6);
-    }
+    if (!paused) time += dt;
+    // El montaje inicial no se queda a medias: avanza también durante una transición pedida
+    // y al terminar estando en pausa se da por completo.
+    if (!paused || snap.busy) assembly = Math.min(1, assembly + dt / 2.6);
+    if (wasBusy && !snap.busy && paused) assembly = 1;
     if (!snap.busy && snap.to !== lastScene) {
       cycleTime = 0;
       lastScene = snap.to;

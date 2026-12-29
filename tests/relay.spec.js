@@ -36,7 +36,7 @@ function cardOpacities(page) {
   );
 }
 
-test('el ciclo cambia de paso y la pausa congela sin cambiar de escena', async ({ page }) => {
+test('el ciclo cambia de paso y la pausa congela y sigue al cambiar de escena', async ({ page }) => {
   test.setTimeout(120000);
   const errors = trackErrors(page);
   // En móvil la figura lleva menos puntos: el ciclo avanza más rápido con gráfica por software.
@@ -72,17 +72,22 @@ test('el ciclo cambia de paso y la pausa congela sin cambiar de escena', async (
   await page.keyboard.press('Space');
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
 
-  // Al empezar una transición la pausa se quita sola; al volver se reinicia en Planificar.
+  // La pausa sobrevive al cambio de escena; al volver el ciclo empieza en Planificar.
   await page.keyboard.press('ArrowUp');
   await expect(html).toHaveAttribute('data-busy', 'true');
   await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 25000 });
   await expect(page).toHaveURL(/#summary$/);
-  await expect(pause).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#summary [data-cycle-pause]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(pause).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.index-link[href="#relay"]').click();
   await expect(html).toHaveAttribute('data-busy', 'true');
   await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 25000 });
   await expect(page).toHaveURL(/#relay$/);
+  await expect(pause).toHaveAttribute('aria-pressed', 'true');
   await expect(steps.nth(0)).toHaveAttribute('data-active', 'true');
+  expect(await activeStep(page)).toBe(0);
+  await pause.click();
+  await expect(pause).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });
 

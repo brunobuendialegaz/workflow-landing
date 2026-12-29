@@ -1,7 +1,7 @@
 # Arquitectura
 
 > Estado: **tres escenas; un toque lanza la transición y `relay` tiene luz continua con pausa**
-> (tareas 04c y 05). Lo marcado como (pendiente) aún no existe.
+> (tareas 04c y 05); pausa en todas y ajustes de móvil (06). Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
@@ -36,8 +36,9 @@ src/
   ui/scene-index.js    barra de franjas: coloca la marca y sigue a la escena visible
   ui/stage.js          busca en el DOM el escenario, las secciones y sus figuras
   ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
-  ui/controls.js       pasos resaltados (`[data-cycle-steps]`) y botón de pausa (`[data-cycle-pause]`)
-  styles/              tokens, base, scenes, scene-steps (pasos y pausa), brand, index-bar y scene-page
+  ui/controls.js       pasos resaltados (`[data-cycle-steps]`) y botones de pausa (`[data-cycle-pause]`)
+  styles/              tokens, base, scenes, scene-actions (botones), scene-steps (pasos), brand,
+                       index-bar y scene-page
   layouts/Base.astro   el <html> y <head> comunes, con la marca, los iconos y la miniatura
   components/Brand.astro       logo y nombre, en SVG en línea
   components/SceneIndex.astro  HTML de la barra de franjas
@@ -60,6 +61,9 @@ tests/
   relay.test.js        figura, luz viva, logos, cielo y encaje (Vitest)
   relay.spec.js        ciclo, pausa, teclado y preferencias en `relay` (Playwright)
   relay-layout.spec.js encaje, logo legible y contraste en 7 tamaños (Playwright)
+  motion.spec.js       pausa, pestaña oculta y poco movimiento (Playwright)
+  mobile.spec.js       puntos en móvil y encaje en vertical y apaisado (Playwright)
+  frame.test.js        qué vista cuenta como pequeña (Vitest)
   scenes.test.js       el orden de las escenas sigue al de las franjas
 vitest.config.js       Vitest solo recoge tests/*.test.js
 playwright.config.js   configuración de Playwright (servidor y Chromium)
@@ -142,18 +146,21 @@ cometa y anillo en el buffer de puntos vivos; en reposo o con movimiento reducid
 logos, el centro y los hilos. `cycleTime` solo avanza con la escena asentada y sin pausa, y vuelve a 0
 al terminar una transición para que el resaltado y la luz no salten.
 
-El botón `[data-cycle-pause]` es un conmutador accesible con `aria-pressed` y etiqueta fija («Pausar
-animación»); pausa congela `time` (mar, balanceo y bokeh) y `cycleTime`, y cualquier gesto de escena la
-reanuda solo. `ui/controls.js` también marca el paso activo en `[data-cycle-steps]`. Solo se muestra
-con `html.is-stepped`: sin JS, sin WebGL o con movimiento reducido los cuatro pasos quedan como texto
-normal, sin cristal ni pausa.
+Cada escena tiene un botón `[data-cycle-pause]`, un conmutador accesible con `aria-pressed` y
+etiqueta fija («Pausar animación»). Es como `animation-play-state: paused` para todo el lienzo: congela
+`time` (mar, balanceo y bokeh) y `cycleTime`, y **sigue puesta al cambiar de escena** hasta que se
+vuelve a pulsar (decisión [014](decisiones/014-pausa-en-todas.md)). La transición pedida sí se anima.
+`ui/controls.js` también marca el paso activo en `[data-cycle-steps]`. Los botones solo se muestran
+con `html.is-stepped`: sin JS, sin WebGL o con movimiento reducido no hay pausa y los pasos quedan
+como texto normal, sin cristal.
 
 ## Quién decide el sitio de la figura
 El CSS, no el JavaScript. Cada escena tiene dos cajas: el texto y un hueco vacío
 (`[data-figure]`). `styles/scenes.css` las pone en columnas (pantallas anchas) o en filas (móvil).
 `ui/measure.js` mide el hueco y `frame.js` mete la figura dentro, así que texto y figura no se pisan.
 Para cambiar la composición solo se toca el CSS. Las escenas con pasos usan `styles/scene-steps.css`
-para las tarjetas y el modo de una tarjeta en móvil o apaisado bajo.
+para las tarjetas y el modo de una tarjeta en móvil o apaisado bajo. Al final de `scenes.css` hay dos
+bloques que compactan el texto cuando hay poca altura (móvil apaisado, escritorio bajo y 320×568).
 No hay sombras ni velos bajo el texto.
 
 ## Contrato de una escena
@@ -192,7 +199,7 @@ compilación falla.
 | Sin JS | Todo el texto visible (también los pasos); fondo de CSS; sin clase `has-canvas` |
 | Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS. Si se pierde el contexto, se quita `has-canvas` y se sigue en el degradado hasta recargar |
 | `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente); en `relay`, todo encendido y sin pausa |
-| Móvil | Menos puntos, mar con 96 columnas en vez de 144, logos más densos y la barra en puntos |
+| Móvil (ancho < 768 o alto < 500, `isSmallView`) | Menos puntos y logos más densos. Aparte: mar con 96 columnas si es vertical y barra en puntos si es estrecho |
 
 El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha arrancado.
 
@@ -202,7 +209,7 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | JavaScript | menos de 35 KB comprimido |
 | Puntos | 12–16 mil en portátil, 4–6 mil en móvil (la figura: 14 000 y 5 000; más estrellas, mar, primer plano y hasta 1 640 / 720 puntos vivos en `relay`) |
 | Resolución | `devicePixelRatio` máximo 1,5 |
-| Fotogramas | 60 por segundo en una Intel Iris Xe; en pausa si la pestaña está oculta |
+| Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta |
 
 Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 relevo) y la
 pestaña Performance del navegador. `?nowebgl=1` simula el fallo. `npm run icons` regenera los iconos y

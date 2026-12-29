@@ -1,4 +1,5 @@
 export const MAX_POINTS = 14000;
+export const MOBILE_POINTS = 5000;
 export const MAX_LIVE_POINTS = 2048;
 
 /** @typedef {{ x: number, y: number, width: number, height: number }} Box */
@@ -10,6 +11,15 @@ export const MAX_LIVE_POINTS = 2048;
  * @property {number} pointSize
  * @property {number} count
  */
+
+/**
+ * Pantalla pequeña (móvil vertical u horizontal, o apaisado bajo): menos puntos.
+ * @param {ViewSize} view
+ * @returns {boolean}
+ */
+export function isSmallView(view) {
+  return view.width < 768 || view.height < 500;
+}
 
 /**
  * Encuadre de la figura a partir de su caja en pantalla y del tamaño CSS del lienzo.
@@ -26,7 +36,7 @@ export function frame(box, view) {
   /** @type {[number, number]} */
   const scale = [(unit * 2) / view.width, (unit * 2) / view.height];
   const pointSize = Math.min(3, Math.max(2, unit / 160));
-  const count = view.width < 768 ? 5000 : MAX_POINTS;
+  const count = isSmallView(view) ? MOBILE_POINTS : MAX_POINTS;
   return { offset, scale, pointSize, count };
 }
 

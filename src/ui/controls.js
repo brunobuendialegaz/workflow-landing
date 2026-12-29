@@ -1,7 +1,9 @@
-// Pasos resaltados y botón de pausa: genérico para cualquier escena con ciclo.
+// Pasos resaltados y botón de pausa: sirve para cualquier escena.
 
 /**
  * Sincroniza `[data-cycle-steps]` y `[data-cycle-pause]` de cada sección.
+ * La pausa sobrevive a los cambios de escena (y a un cambio en caliente de
+ * movimiento reducido); solo se quita al pulsar otra vez o al destruir.
  * El paso activo se guarda aquí; el bucle avisa en cada fotograma mientras hay pasos.
  * @param {readonly HTMLElement[]} sectionEls
  */
@@ -52,7 +54,6 @@ export function createControls(sectionEls) {
   function clear() {
     lastIndex = -1;
     clearMarks();
-    setPressed(false);
   }
 
   return {
@@ -78,14 +79,11 @@ export function createControls(sectionEls) {
       return paused;
     },
 
-    unpause() {
-      if (paused) setPressed(false);
-    },
-
     clear,
 
     destroy() {
       clear();
+      setPressed(false);
       for (const button of buttons) button.removeEventListener('click', onPause);
     },
   };

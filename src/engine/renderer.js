@@ -21,10 +21,8 @@ import { createForeground } from './layers/foreground.js';
  * @property {number} count       Puntos de la figura (5000 móvil / 14000 escritorio)
  * @property {number} poseA       Índice de la primera pose en la lista plana
  * @property {number} poseB       Índice de la segunda pose en la lista plana
- * @property {number} mix         Mezcla de poseB sobre poseA (0..1)
- * @property {number} spread      Dispersión en remolino (0..1)
- * @property {number} turn        Avance de la transición (0..1; solo crece)
- * @property {number} swirlDir    Sentido del remolino: 1 o -1
+ * @property {number} mix         Avance lineal de poseA a poseB (0..1)
+ * @property {number} seed        Número de paso: varía el dibujo de cada transición
  * @property {import('./palette.js').PaletteRgb} palette  Colores de la escena activa en RGB
  */
 

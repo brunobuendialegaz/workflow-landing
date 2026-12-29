@@ -19,7 +19,7 @@ Dos objetivos con el mismo peso:
   - **El workflow y su configuración.** Momento estrella: una tarea pasa de un modelo a otro
     (planificar, criticar, escribir, revisar).
 - Una sola nube de partículas se transforma en cada escena. Una sola cosa protagonista a la vez.
-- Movimiento: un toque lleva a la escena siguiente; los puntos se dispersan en remolino, cambia el
+- Movimiento: un toque lleva a la escena siguiente; los puntos se deshacen con suavidad, cambia el
   cielo, forman la figura nueva y aparece el texto (decisión 010).
 - En el ordenador, índice con las franjas (sin horas). «Más información» abre una página por escena.
 - El asistente y el relevo entre modelos se cuentan como circuitos distintos.

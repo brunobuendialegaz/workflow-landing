@@ -111,8 +111,8 @@ test('sin WebGL2 cae al fallback CSS', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('rueda avanza y vuelve, ignora un gesto extra mientras dura y remolino > 0.50', async ({ page }) => {
-  // Si fallase, un gesto no lanzaría una sola transición o el remolino no se dispararía.
+test('rueda avanza y vuelve e ignora un gesto extra mientras dura', async ({ page }) => {
+  // Si fallase, un gesto no lanzaría una sola transición.
   const errors = trackErrors(page);
   await page.goto('./?debug=1');
   const html = page.locator('html');
@@ -120,7 +120,6 @@ test('rueda avanza y vuelve, ignora un gesto extra mientras dura y remolino > 0.
   await expect(html).toHaveClass(/is-stepped/);
   await expectIdle(page);
   await expect(hud).toContainText('forma 0.00');
-  await expect(hud).toContainText('remolino 0.00');
 
   await page.mouse.move(400, 300);
   await page.mouse.wheel(0, 120);
@@ -130,9 +129,6 @@ test('rueda avanza y vuelve, ignora un gesto extra mientras dura y remolino > 0.
   await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 6000 });
   await expect(page).toHaveURL(/#summary$/);
   await expect(hud).toContainText('forma 1.00');
-  const text = await hud.textContent();
-  const swirl = Number(/remolino ([0-9.]+)/.exec(text ?? '')?.[1] ?? '0');
-  expect(swirl).toBeGreaterThan(0.5);
 
   await page.waitForTimeout(250);
   await page.mouse.wheel(0, -120);
@@ -192,7 +188,6 @@ test('./?debug=1#summary arranca en summary', async ({ page }) => {
   await expect(html).toHaveClass(/is-stepped/);
   await expectIdle(page);
   await expect(hud).toContainText('forma 1.00');
-  await expect(hud).toContainText('remolino 0.00');
   await expect(page).toHaveURL(/#summary$/);
   const opacities = await page.evaluate(() =>
     [...document.querySelectorAll('[data-scene]')].map((s) => s.style.opacity)
@@ -244,7 +239,6 @@ test.describe('con reduced motion', () => {
     await expect(html).toHaveClass(/has-canvas/);
     await expect(html).not.toHaveClass(/is-stepped/);
     await expect(hud).toContainText('forma 0.00');
-    await expect(hud).toContainText('remolino 0.00');
     await expectTwoTitlesVisible(page);
 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

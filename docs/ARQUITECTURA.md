@@ -4,7 +4,7 @@
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
-puntos se dispersan, cambia el cielo, se forma la figura nueva y entra el texto. Las escenas describen
+puntos se deshacen, cambia el cielo, se forma la figura nueva y entra el texto. Las escenas describen
 qué forma y qué color tocan; el motor dibuja la mezcla. El texto ya está en el HTML antes de que corra
 nada.
 
@@ -66,7 +66,7 @@ una línea en esa lista.
 2. Al cambiar el tamaño, `ui/measure.js` mide cada sección y `engine/frame.js` calcula dónde cabe su
    figura dentro de la caja `[data-figure]` que coloca el CSS.
 3. En cada fotograma `loop.js` avanza el reloj de la transición, pide a `transition.js` de qué escena
-   a cuál va y cuánto de cada cosa (forma, color, remolino, texto) y arma un `RenderState`.
+   a cuál va y cuánto de cada cosa (forma, color, texto) y arma un `RenderState`.
 4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sea` → `cloud` →
    `foreground` (las cuatro últimas con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
    su VAO y lee solo los campos de `RenderState` que necesita.
@@ -76,10 +76,12 @@ una línea en esa lista.
 
 ## De un toque a la figura
 ```text
-toque ─▶ se va el texto ─▶ remolino ─▶ figura y cielo nuevos ─▶ entra el texto   (unos 1,5 s)
+toque ─▶ se va el texto ─▶ una figura fluye hasta la otra mientras cambia el cielo ─▶ entra el texto
+                                                                             (unos 2,4 s)
 ```
 Es como una `transition` de CSS que dispara un cambio de clase: el gesto solo la arranca y la duración
-la pone `TIMING` en `steps/transition.js`. Mientras dura se ignoran más gestos. La escena queda en la
+la pone `TIMING` en `steps/transition.js`. Cada punto recorre su tramo a su hora y con su desvío, que
+calcula `cloud.vert.glsl` (`DRIFT_STRENGTH` dice cuánto). Mientras dura se ignoran más gestos. La escena queda en la
 dirección (`#summary`), así que recargar o compartir el enlace abre la misma (decisión
 [010](decisiones/010-un-toque-una-transicion.md)). Si un texto no cabe en la pantalla, el gesto primero
 lo desplaza y después cambia de escena. Con zoom de pellizco los gestos son del navegador.
@@ -125,7 +127,7 @@ compilación falla.
 |---|---|
 | Sin JS | Todo el texto visible; fondo de CSS; sin clase `has-canvas` |
 | Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS. Si se pierde el contexto, se quita `has-canvas` y se sigue en el degradado hasta recargar |
-| `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin remolino ni reacción al puntero (también al cambiarlo en caliente) |
+| `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente) |
 | Móvil | Menos puntos, mar con 96 columnas en vez de 144 y velo inferior para el texto |
 
 El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha arrancado.
@@ -138,7 +140,7 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | Resolución | `devicePixelRatio` máximo 1,5 |
 | Fotogramas | 60 por segundo en una Intel Iris Xe; en pausa si la pestaña está oculta |
 
-Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre; y el remolino máximo) y la pestaña Performance del navegador. `?nowebgl=1`
+Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre) y la pestaña Performance del navegador. `?nowebgl=1`
 simula el fallo. `npm run check` comprueba tipos y compila; `npm test` prueba los pasos y la rueda
 con Vitest y después compila y prueba la página con Playwright.
 

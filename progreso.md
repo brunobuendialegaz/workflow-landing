@@ -1,13 +1,14 @@
 # Progreso
 
 ## Estado
-Tarea 04 hecha y sin publicar: un toque lanza la transición; la mañana es un amanecer azul.
-Publicado está lo de la 03: https://brunobuendialegaz.github.io/workflow-landing/
+Tarea 04 publicada: un toque lanza la transición; la mañana es un amanecer azul.
+https://brunobuendialegaz.github.io/workflow-landing/
 
 ## Hecho
 - 00–02: proyecto, motor WebGL2, escena `laptop`, capas y color, pruebas y Pages al hacer push.
 - 03: escena `summary` (sobre); el scroll transformaba la nube.
-- 04: pasos por tiempo (`steps/`), remolino, destellos, `#` por escena. 19 + 11 pruebas.
+- 04: pasos por tiempo (`steps/`), destellos, `#` por escena. 19 + 11 pruebas.
+- Ajuste tras verlo: fuera el remolino; cada punto pasa a su hora (aprobado).
 
 ## Decisiones
 - Astro, WebGL2 a mano, JS con JSDoc, GitHub Pages. Ver `docs/decisiones/` (001–010).
@@ -21,7 +22,7 @@ Publicado está lo de la 03: https://brunobuendialegaz.github.io/workflow-landin
 - Confirmar: el CSS coloca la figura y `es.json` lleva una clave `page`.
 - Retos 01 y 01b: colores y una línea de `laptop.js`; `sky.glow` y partículas de primer plano.
 - Reto 02: romper `H1` en `tests/landing.spec.js`, ver el fallo con `npm test` y arreglarlo.
-- Reto 04: duración de una fase (`TIMING`) y fuerza del remolino (`SWIRL_STRENGTH`).
+- Reto 04: duración de una fase (`TIMING`) y desvío de los puntos (`DRIFT_STRENGTH`).
 
 ## Siguiente
 - `tareas/04b-indice-y-paginas.md`. Ojo: cada push a `main` publica la web.

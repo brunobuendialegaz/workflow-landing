@@ -1,7 +1,7 @@
 import vertSrc from '../shaders/cloud.vert.glsl?raw';
 import fragSrc from '../shaders/point.frag.glsl?raw';
 import { createProgram } from '../gl.js';
-import { SWIRL_STRENGTH } from '../../steps/transition.js';
+import { DRIFT_STRENGTH } from '../../steps/transition.js';
 
 /** @typedef {import('../renderer.js').Layer} Layer */
 /** @typedef {import('../renderer.js').RenderState} RenderState */
@@ -43,10 +43,8 @@ export function createCloud(gl, poses) {
     touch: gl.getUniformLocation(program, 'uTouch'),
     push: gl.getUniformLocation(program, 'uPush'),
     mix: gl.getUniformLocation(program, 'uMix'),
-    spread: gl.getUniformLocation(program, 'uSpread'),
-    turn: gl.getUniformLocation(program, 'uTurn'),
-    dir: gl.getUniformLocation(program, 'uDir'),
-    swirl: gl.getUniformLocation(program, 'uSwirl'),
+    seed: gl.getUniformLocation(program, 'uSeed'),
+    drift: gl.getUniformLocation(program, 'uDrift'),
     glow0: gl.getUniformLocation(program, 'uGlow0'),
     glow1: gl.getUniformLocation(program, 'uGlow1'),
     glow2: gl.getUniformLocation(program, 'uGlow2'),
@@ -56,7 +54,7 @@ export function createCloud(gl, poses) {
     /** @param {RenderState} state */
     draw({
       count, offset, scale, pointSize, time, motion, form, dpr, parallax, touch, push,
-      poseA, poseB, mix, spread, turn, swirlDir, palette,
+      poseA, poseB, mix, seed, palette,
     }) {
       const [g0, g1, g2] = palette.glow;
       gl.enable(gl.BLEND);
@@ -78,10 +76,8 @@ export function createCloud(gl, poses) {
       gl.uniform2f(u.touch, touch[0], touch[1]);
       gl.uniform1f(u.push, push);
       gl.uniform1f(u.mix, mix);
-      gl.uniform1f(u.spread, spread);
-      gl.uniform1f(u.turn, turn);
-      gl.uniform1f(u.dir, swirlDir);
-      gl.uniform1f(u.swirl, SWIRL_STRENGTH);
+      gl.uniform1f(u.seed, seed % 32);
+      gl.uniform1f(u.drift, DRIFT_STRENGTH);
       gl.uniform3f(u.glow0, g0[0], g0[1], g0[2]);
       gl.uniform3f(u.glow1, g1[0], g1[1], g1[2]);
       gl.uniform3f(u.glow2, g2[0], g2[1], g2[2]);

@@ -9,7 +9,8 @@ se descomponga y se recomponga en la escena siguiente.
 - Figura atada al scroll (lo que había).
 
 **Elegida: control por pasos** (aprobada el 29-12-2026). Con ello:
-- La descomposición son los mismos puntos finos en remolino.
+- La descomposición son los mismos puntos finos. Al verlo, el remolino se cambió por un paso
+  suave de una figura a la otra: cada punto sale a su hora y se desvía a su aire.
 - La mañana es un amanecer azul con destellos grises y dorados.
 - Índice fijo con las seis franjas del guion, sin horas; la marca de selección se desliza entre ellas.
 - «Más información» abre una página por escena.

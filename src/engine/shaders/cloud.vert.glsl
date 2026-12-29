@@ -13,10 +13,8 @@ uniform vec2 uParallax;
 uniform vec2 uTouch;
 uniform float uPush;
 uniform float uMix;
-uniform float uSpread;
-uniform float uTurn;
-uniform float uDir;
-uniform float uSwirl;
+uniform float uSeed;
+uniform float uDrift;
 uniform vec3 uGlow0;
 uniform vec3 uGlow1;
 uniform vec3 uGlow2;
@@ -32,9 +30,32 @@ vec3 turn(vec3 p, float yaw, float pitch) {
   return vec3(x, p.y * cos(pitch) - z * sin(pitch), p.y * sin(pitch) + z * cos(pitch));
 }
 
+// Cada partícula sale y llega a su hora: unas por azar y otras por zonas, como humo.
+float progress(vec3 from, float id) {
+  float zone = 0.5 + 0.5 * sin(from.x * 3.1 + from.y * 2.3 + uSeed * 1.7) * cos(from.y * 4.0 - from.x * 1.3 + uSeed);
+  float delay = 0.22 * h(id + 5.0) + 0.23 * zone;
+  float k = clamp((uMix - delay) / 0.55, 0.0, 1.0);
+  return k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
+}
+
+// Desvío a mitad de camino: una corriente común a las vecinas más un empujón propio.
+vec2 drift(vec3 from, float id) {
+  vec2 flow = vec2(
+    sin(from.y * 2.7 + uSeed * 1.7) + sin(from.x * 1.9 - uSeed * 0.9),
+    cos(from.x * 3.1 + uSeed * 2.3) + sin(from.y * 1.7 + uSeed * 1.3)
+  );
+  float angle = h(id + 11.0 + uSeed) * 6.2831853;
+  float far = h(id + 12.0);
+  vec2 own = vec2(cos(angle), sin(angle)) * (0.04 + 0.5 * far * far * far);
+  vec2 wobble = vec2(sin(uTime * 1.1 + id), cos(uTime * 0.9 + id * 1.3)) * 0.025;
+  return flow * 0.13 + own + wobble;
+}
+
 void main() {
   float id = float(gl_VertexID);
-  vec4 pose = mix(aPoseA, aPoseB, uMix);
+  float k = progress(aPoseA.xyz, id);
+  float flight = sin(k * 3.14159265);
+  vec4 pose = mix(aPoseA, aPoseB, k);
   float tone = pose.w;
   vec3 p = pose.xyz;
 
@@ -61,12 +82,7 @@ void main() {
   float dist = length(d);
   ndc += normalize(d + vec2(1e-4)) * exp(-dist * dist * 11.0) * 0.22 * uPush * uScale;
 
-  float spread = clamp(uSpread * 1.35 - h(id + 5.0) * 0.35, 0.0, 1.0);
-  spread = smoothstep(0.0, 1.0, spread) * uMotion;
-  float r = pow(h(id + 11.0), 0.65);
-  float ang = h(id + 12.0) * 6.2831853 + uDir * uTurn * uSwirl * (3.0 + 2.5 * (1.0 - r));
-  vec2 swirl = vec2(cos(ang) * 1.15, sin(ang) * 1.1) * (0.12 + r * 0.9);
-  ndc = mix(ndc, swirl, spread);
+  ndc += drift(aPoseA.xyz, id) * flight * uDrift * uMotion;
 
   float scanBase = (pose.y - (fract(uTime * 0.22) * 2.0 - 1.0)) * 7.0;
   float scan = exp(-scanBase * scanBase) * uMotion;
@@ -78,7 +94,7 @@ void main() {
   vec3 c = mix(vivid, vec3(1.0, 0.97, 0.93), smoothstep(0.8, 1.0, tone) * 0.7);
   c += scan * 0.6;
 
-  float alpha = mix(0.35, 0.95, tone) * clamp(0.55 + (depth - 0.68) / 0.34 * 0.45, 0.55, 1.0) * (1.0 + scan);
+  float alpha = mix(0.35, 0.95, tone) * clamp(0.55 + (depth - 0.68) / 0.34 * 0.45, 0.55, 1.0) * (1.0 + scan) * (1.0 - 0.3 * flight);
   gl_Position = vec4(ndc, 0.0, 1.0);
   gl_PointSize = uPointSize * uDpr * depth * mix(0.72, 1.35, tone) * (1.0 + scan * 0.8) * 1.15;
   vColor = vec4(c, min(alpha, 1.0));

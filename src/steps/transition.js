@@ -1,26 +1,21 @@
-/** @typedef {1 | -1} Dir */
-
 // Fases de una transición en segundos. Un gesto lanza la animación completa.
-export const TIMING = { textOut: 0.25, swirlOut: 0.55, swirlIn: 0.62, textIn: 0.35 };
-export const SWIRL_STRENGTH = 1;
+export const TIMING = { textOut: 0.3, morph: 2, textIn: 0.45 };
+// Cuánto se alejan las partículas de su camino recto. 0 = van directas.
+export const DRIFT_STRENGTH = 1;
 
-const OUT_START = 0.08;
-const PEAK = OUT_START + TIMING.swirlOut;
-const SETTLE = PEAK + TIMING.swirlIn;
-const TEXT_IN_START = SETTLE - 0.1;
-const TOTAL = TEXT_IN_START + TIMING.textIn;
-const MIX_START = OUT_START + TIMING.swirlOut * 0.55;
-const MIX_END = PEAK + TIMING.swirlIn * 0.5;
+const MORPH_START = TIMING.textOut * 0.5;
+const MORPH_END = MORPH_START + TIMING.morph;
+const TEXT_IN_START = Math.max(TIMING.textOut, MORPH_END - 0.3);
+const TOTAL = Math.max(MORPH_END, TEXT_IN_START + TIMING.textIn);
 
 /**
  * @typedef {object} Snapshot
  * @property {number} from
  * @property {number} to
- * @property {Dir} dir
- * @property {number} mix
+ * @property {number} progress  Avance lineal de la figura; cada partícula lo suaviza a su ritmo
+ * @property {number} mix       El mismo avance suavizado, para el encaje de la figura
  * @property {number} skyMix
- * @property {number} spread
- * @property {number} turn
+ * @property {number} seed      Cambia en cada paso para que no se repita el dibujo
  * @property {number} textScene
  * @property {number} textOpacity
  * @property {boolean} busy
@@ -29,16 +24,6 @@ const MIX_END = PEAK + TIMING.swirlIn * 0.5;
 /** @param {number} t @returns {number} */
 function clamp01(t) {
   return Math.min(1, Math.max(0, t));
-}
-
-/** @param {number} t @returns {number} */
-function easeOutCubic(t) {
-  return 1 - (1 - t) ** 3;
-}
-
-/** @param {number} t @returns {number} */
-function easeInOutCubic(t) {
-  return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
 /** @param {number} a @param {number} b @param {number} x @returns {number} */
@@ -57,16 +42,15 @@ export function createStepper(count, initial = 0) {
   let current = Math.max(0, Math.min(last, Math.round(initial)));
   let from = current;
   let to = current;
-  /** @type {Dir} */
-  let dir = 1;
+  let seed = 0;
   let elapsed = 0;
   let busy = false;
 
-  /** @param {number} target @param {Dir} direction */
-  function begin(target, direction) {
+  /** @param {number} target */
+  function begin(target) {
     from = current;
     to = target;
-    dir = direction;
+    seed += 1;
     elapsed = 0;
     busy = true;
   }
@@ -77,11 +61,10 @@ export function createStepper(count, initial = 0) {
       return {
         from: current,
         to: current,
-        dir,
+        progress: 0,
         mix: 0,
         skyMix: 0,
-        spread: 0,
-        turn: 0,
+        seed,
         textScene: current,
         textOpacity: 1,
         busy: false,
@@ -92,22 +75,15 @@ export function createStepper(count, initial = 0) {
     const textIn = smoothstep(TEXT_IN_START, TOTAL, elapsed);
     const textScene = elapsed < TEXT_IN_START ? from : to;
     const textOpacity = elapsed < TEXT_IN_START ? textOut : textIn;
-
-    let spread = 0;
-    if (elapsed >= OUT_START && elapsed < PEAK) {
-      spread = easeOutCubic(clamp01((elapsed - OUT_START) / (PEAK - OUT_START)));
-    } else if (elapsed >= PEAK && elapsed < SETTLE) {
-      spread = 1 - easeInOutCubic(clamp01((elapsed - PEAK) / (SETTLE - PEAK)));
-    }
+    const progress = clamp01((elapsed - MORPH_START) / TIMING.morph);
 
     return {
       from,
       to,
-      dir,
-      mix: smoothstep(MIX_START, MIX_END, elapsed),
-      skyMix: smoothstep(TIMING.textOut, SETTLE, elapsed),
-      spread,
-      turn: clamp01(elapsed / TOTAL),
+      progress,
+      mix: smoothstep(0, 1, progress),
+      skyMix: smoothstep(MORPH_START, MORPH_END, elapsed),
+      seed,
       textScene,
       textOpacity,
       busy: true,
@@ -120,7 +96,7 @@ export function createStepper(count, initial = 0) {
       if (busy || !Number.isInteger(delta)) return false;
       const target = current + delta;
       if (target < 0 || target > last || target === current) return false;
-      begin(target, target > current ? 1 : -1);
+      begin(target);
       return true;
     },
 
@@ -128,7 +104,7 @@ export function createStepper(count, initial = 0) {
     goTo(index) {
       if (busy) return false;
       if (!Number.isInteger(index) || index < 0 || index > last || index === current) return false;
-      begin(index, index > current ? 1 : -1);
+      begin(index);
       return true;
     },
 
@@ -159,6 +135,6 @@ export function createStepper(count, initial = 0) {
   };
 }
 
-export const DERIVED = { outStart: OUT_START, peak: PEAK, settle: SETTLE, textInStart: TEXT_IN_START, total: TOTAL };
+export const DERIVED = { morphStart: MORPH_START, morphEnd: MORPH_END, textInStart: TEXT_IN_START, total: TOTAL };
 
 /** @typedef {ReturnType<typeof createStepper>} Stepper */

@@ -53,7 +53,6 @@ function start() {
   /** @param {() => boolean} move @returns {boolean} */
   function startStep(move) {
     if (!move()) return false;
-    loop?.resetSpread();
     if (stepped) root.dataset.busy = 'true';
     return true;
   }
@@ -93,8 +92,8 @@ function start() {
       getMotion: () => motion,
       isStepped: () => stepped,
       onSettle: syncHash,
-      onFrame: (now, pts, form, swirl) => hud?.tick(now, pts, form, swirl),
-      onStatic: (pts, form, swirl) => hud?.status(`estático · ${pts} pts`, form, swirl),
+      onFrame: (now, pts, form) => hud?.tick(now, pts, form),
+      onStatic: (pts, form) => hud?.status(`estático · ${pts} pts`, form),
     });
     function onScroll() {
       if (motion !== 0 || !loop?.isReady()) return;
@@ -114,7 +113,6 @@ function start() {
     function enterSteps(dest) {
       stepped = true;
       stepper.jumpTo(dest);
-      loop?.resetSpread();
       view.setStepped(true);
       view.show(dest, 1);
       input.setEnabled(true);

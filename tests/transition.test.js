@@ -9,11 +9,10 @@ describe('createStepper', () => {
     expect(stepper.snapshot()).toEqual({
       from: 0,
       to: 0,
-      dir: 1,
+      progress: 0,
       mix: 0,
       skyMix: 0,
-      spread: 0,
-      turn: 0,
+      seed: 0,
       textScene: 0,
       textOpacity: 1,
       busy: false,
@@ -41,30 +40,17 @@ describe('createStepper', () => {
     expect(stepper.goTo(1)).toBe(false);
   });
 
-  it('texto fuera antes del pico y aparece al final en la escena destino', () => {
+  it('el texto se va al empezar y vuelve al final en la escena destino', () => {
     const stepper = createStepper(2, 0);
     stepper.step(1);
     expect(stepper.snapshot().textOpacity).toBe(1);
 
-    const first = TIMING.textOut + 0.01;
-    stepper.advance(first);
+    stepper.advance(TIMING.textOut + 0.01);
     let snap = stepper.snapshot();
-    expect(snap.spread).toBeGreaterThan(0);
     expect(snap.textOpacity).toBe(0);
     expect(snap.textScene).toBe(0);
 
-    stepper.advance(DERIVED.peak - first);
-    snap = stepper.snapshot();
-    expect(snap.spread).toBeCloseTo(1, 5);
-    expect(snap.textOpacity).toBe(0);
-    expect(snap.textScene).toBe(0);
-
-    stepper.advance(DERIVED.textInStart - DERIVED.peak + 1e-6);
-    snap = stepper.snapshot();
-    expect(snap.textScene).toBe(1);
-    expect(snap.textOpacity).toBeCloseTo(0, 5);
-
-    stepper.advance(TIMING.textIn / 3);
+    stepper.advance(DERIVED.textInStart - TIMING.textOut - 0.01 + TIMING.textIn / 3);
     snap = stepper.snapshot();
     expect(snap.textScene).toBe(1);
     expect(snap.textOpacity).toBeGreaterThan(0);
@@ -77,46 +63,34 @@ describe('createStepper', () => {
     expect(snap.textOpacity).toBe(1);
   });
 
-  it('turn solo crece y spread vuelve a 0 en los extremos', () => {
+  it('la figura y el cielo avanzan sin retroceder', () => {
     const stepper = createStepper(2, 0);
     stepper.step(1);
-    expect(stepper.snapshot().spread).toBe(0);
-    let prevTurn = -1;
-    let maxSpread = 0;
-    let sawMidMix = false;
+    let prev = { progress: 0, mix: 0, skyMix: 0 };
+    let sawMiddle = false;
     for (let i = 0; i < DERIVED.total * 100 + 5; i++) {
       stepper.advance(0.01);
       const snap = stepper.snapshot();
       if (!snap.busy) break;
-      expect(snap.turn).toBeGreaterThanOrEqual(prevTurn);
-      prevTurn = snap.turn;
-      maxSpread = Math.max(maxSpread, snap.spread);
-      if (snap.mix > 0 && snap.mix < 1) sawMidMix = true;
+      expect(snap.progress).toBeGreaterThanOrEqual(prev.progress);
+      expect(snap.mix).toBeGreaterThanOrEqual(prev.mix);
+      expect(snap.skyMix).toBeGreaterThanOrEqual(prev.skyMix);
+      if (snap.progress > 0 && snap.progress < 1) sawMiddle = true;
+      prev = snap;
     }
-    expect(maxSpread).toBeGreaterThan(0.9);
-    expect(sawMidMix).toBe(true);
-    const rest = stepper.snapshot();
-    expect(rest.spread).toBe(0);
-    expect(rest.mix).toBe(0);
-    expect(rest.turn).toBe(0);
-    expect(rest.busy).toBe(false);
+    expect(sawMiddle).toBe(true);
+    expect(prev.progress).toBeCloseTo(1, 5);
+    expect(prev.skyMix).toBeCloseTo(1, 5);
+    expect(stepper.snapshot().busy).toBe(false);
   });
 
-  it('dir es 1 al avanzar y -1 al retroceder', () => {
+  it('cada paso cambia la semilla del dibujo', () => {
     const stepper = createStepper(2, 0);
     stepper.step(1);
-    expect(stepper.snapshot().dir).toBe(1);
+    const first = stepper.snapshot().seed;
     stepper.advance(10);
-    expect(stepper.step(-1)).toBe(true);
-    expect(stepper.snapshot().dir).toBe(-1);
-    stepper.advance(10);
-
-    const jump = createStepper(3, 0);
-    expect(jump.goTo(2)).toBe(true);
-    expect(jump.snapshot().dir).toBe(1);
-    jump.jumpTo(0);
-    expect(jump.step(-1)).toBe(false);
-    expect(jump.step(1)).toBe(true);
+    stepper.step(-1);
+    expect(stepper.snapshot().seed).not.toBe(first);
   });
 
   it('jumpTo corta la transición y respeta límites', () => {
@@ -127,11 +101,10 @@ describe('createStepper', () => {
     expect(stepper.snapshot()).toEqual({
       from: 2,
       to: 2,
-      dir: 1,
+      progress: 0,
       mix: 0,
       skyMix: 0,
-      spread: 0,
-      turn: 0,
+      seed: 1,
       textScene: 2,
       textOpacity: 1,
       busy: false,
@@ -148,21 +121,6 @@ describe('createStepper', () => {
     expect(stepper.step(-1)).toBe(false);
     expect(stepper.goTo(0)).toBe(false);
     expect(stepper.snapshot().busy).toBe(false);
-  });
-
-  it('mix y skyMix se mueven en sus tramos', () => {
-    const stepper = createStepper(2, 0);
-    stepper.step(1);
-    stepper.advance(DERIVED.outStart);
-    expect(stepper.snapshot().skyMix).toBeCloseTo(0, 5);
-    expect(stepper.snapshot().mix).toBe(0);
-    stepper.advance(DERIVED.peak - DERIVED.outStart);
-    expect(stepper.snapshot().mix).toBeGreaterThan(0);
-    expect(stepper.snapshot().mix).toBeLessThan(1);
-    expect(stepper.snapshot().skyMix).toBeGreaterThan(0);
-    stepper.advance(DERIVED.settle - DERIVED.peak);
-    expect(stepper.snapshot().skyMix).toBeCloseTo(1, 5);
-    expect(stepper.snapshot().spread).toBeCloseTo(0, 5);
   });
 });
 

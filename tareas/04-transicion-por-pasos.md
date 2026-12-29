@@ -3,7 +3,7 @@
 **Depende de:** 03.
 
 **Objetivo.** Un toque (rueda, dedo, flechas) lleva a la escena siguiente o anterior: el texto se
-va, los puntos se dispersan en remolino por la pantalla, el cielo cambia de color, los puntos forman
+va, los puntos se deshacen con suavidad y cada uno a su aire, el cielo cambia de color, los puntos forman
 la figura nueva y aparece el texto.
 
 **Leer.** `docs/decisiones/010`, `docs/BRIEF.md` (guion), `docs/ARQUITECTURA.md`.
@@ -18,4 +18,4 @@ todo el texto está visible.
 **Qué vas a aprender.** Animar por tiempo en lugar de por posición, como una `transition` de CSS que
 dispara un cambio de clase.
 
-**Reto.** Cambiar la duración de una fase y la fuerza del remolino, y decidir cuál convence.
+**Reto.** Cambiar la duración de una fase y cuánto se desvían los puntos, y decidir cuál convence.

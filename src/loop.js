@@ -18,8 +18,8 @@ import { measureFrames } from './ui/measure.js';
  * @property {() => number} getMotion
  * @property {() => boolean} isStepped
  * @property {(index: number) => void} onSettle
- * @property {(now: number, count: number, form: number, swirl: number) => void} onFrame
- * @property {(count: number, form: number, swirl: number) => void} onStatic
+ * @property {(now: number, count: number, form: number) => void} onFrame
+ * @property {(count: number, form: number) => void} onStatic
  */
 
 /**
@@ -43,7 +43,6 @@ export function createLoop({
   let forma = 0;
   let dpr = 1;
   let aspect = 1;
-  let maxSpread = 0;
 
   function measure() {
     if (viewWidth && viewHeight) frames = measureFrames(sectionEls, { width: viewWidth, height: viewHeight });
@@ -56,7 +55,6 @@ export function createLoop({
     const motion = getMotion();
     const fitted = mixFrame(frames[from], frames[to], snap.mix);
     forma = from + (to - from) * snap.mix;
-    if (snap.busy) maxSpread = Math.max(maxSpread, snap.spread);
     if (isStepped()) {
       view.show(snap.textScene, snap.textOpacity);
       root.dataset.busy = snap.busy ? 'true' : 'false';
@@ -67,8 +65,7 @@ export function createLoop({
       touch: motion ? pointer.touch : [9, 9],
       push: motion ? pointer.push : 0,
       offset: fitted.offset, scale: fitted.scale, pointSize: fitted.pointSize, count: fitted.count,
-      poseA: scenePose[from], poseB: scenePose[to], mix: snap.mix,
-      spread: snap.spread, turn: snap.turn, swirlDir: snap.dir,
+      poseA: scenePose[from], poseB: scenePose[to], mix: snap.progress, seed: snap.seed,
       palette: mixPalette(palettes[from], palettes[to], snap.skyMix),
     };
   }
@@ -81,7 +78,7 @@ export function createLoop({
   }
 
   function staticStatus() {
-    if (getMotion() === 0) onStatic(count, forma, maxSpread);
+    if (getMotion() === 0) onStatic(count, forma);
   }
 
   /** @param {number} now */
@@ -99,7 +96,7 @@ export function createLoop({
     if (wasBusy && !snap.busy) onSettle(snap.to);
     pointer.update(dt, now, time);
     draw();
-    onFrame(now, count, forma, maxSpread);
+    onFrame(now, count, forma);
     raf = requestAnimationFrame(tick);
   }
 
@@ -131,9 +128,6 @@ export function createLoop({
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       lastTs = 0;
-    },
-    resetSpread() {
-      maxSpread = 0;
     },
     setStatic() {
       assembly = 1;

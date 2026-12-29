@@ -11,7 +11,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check && astro build",
-    "test": "playwright test"
+    "test:unit": "vitest run",
+    "test": "vitest run && playwright test"
   },
   "dependencies": {
     "astro": "7.5.4"
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@playwright/test": "1.66.1",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   }
 }

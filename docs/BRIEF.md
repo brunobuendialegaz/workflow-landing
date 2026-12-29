@@ -29,7 +29,7 @@ Dos objetivos con el mismo peso:
 | id | Momento | Escena | Forma de la nube |
 |---|---|---|---|
 | `laptop` | Alba | El ThinkPad, siempre encendido | Un portátil |
-| `summary` | Mañana | El resumen: estudios, correo y agenda | Un sobre |
+| `summary` | Mañana | El resumen: estudios, correo, agenda y actualidad | Un sobre |
 | `request` | Media mañana | El encargo, desde otro equipo | Dos puntos y un puente |
 | `relay` | Mediodía | El relevo: planificar, criticar, escribir, revisar | Cuatro estaciones |
 | `rules` | Tarde | Reglas compartidas: solo cambios firmados | Un candado |
@@ -68,7 +68,7 @@ Dos objetivos con el mismo peso:
 
 ## Contenido disponible (resumen lógico)
 - **Asistente:** vive en el ThinkPad, siempre encendido. Se le habla desde el móvil. Lleva estudios,
-  correo y agenda, y envía un resumen.
+  correo y agenda, y envía un resumen con eso y la actualidad.
 - **Workflow de agentes:** se trabaja desde otro equipo contra el ThinkPad. Un modelo
   coordina; otros planifican, critican el plan, escriben y revisan; hay uno para leer documentos
   largos, repuestos si se agota la cuota y una revisión de seguridad aparte. Quien critica nunca es

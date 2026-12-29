@@ -1,5 +1,6 @@
 #version 300 es
-layout(location = 0) in vec4 aPose;
+layout(location = 0) in vec4 aPoseA;
+layout(location = 1) in vec4 aPoseB;
 
 uniform float uTime;
 uniform float uMotion;
@@ -11,6 +12,7 @@ uniform float uPointSize;
 uniform vec2 uParallax;
 uniform vec2 uTouch;
 uniform float uPush;
+uniform float uMix;
 uniform vec3 uGlow0;
 uniform vec3 uGlow1;
 uniform vec3 uGlow2;
@@ -28,8 +30,9 @@ vec3 turn(vec3 p, float yaw, float pitch) {
 
 void main() {
   float id = float(gl_VertexID);
-  float tone = aPose.w;
-  vec3 p = aPose.xyz;
+  vec4 pose = mix(aPoseA, aPoseB, uMix);
+  float tone = pose.w;
+  vec3 p = pose.xyz;
 
   p += 0.009 * uMotion * mix(1.8, 0.35, tone) * vec3(
     sin(uTime * 0.8 + id * 0.17),
@@ -54,10 +57,10 @@ void main() {
   float dist = length(d);
   ndc += normalize(d + vec2(1e-4)) * exp(-dist * dist * 11.0) * 0.22 * uPush * uScale;
 
-  float scanBase = (aPose.y - (fract(uTime * 0.22) * 2.0 - 1.0)) * 7.0;
+  float scanBase = (pose.y - (fract(uTime * 0.22) * 2.0 - 1.0)) * 7.0;
   float scan = exp(-scanBase * scanBase) * uMotion;
 
-  float g = clamp(aPose.x * 0.55 + aPose.y * 0.6 + 0.5 + 0.18 * sin(uTime * 0.5), 0.0, 1.0);
+  float g = clamp(pose.x * 0.55 + pose.y * 0.6 + 0.5 + 0.18 * sin(uTime * 0.5), 0.0, 1.0);
   vec3 vivid = g < 0.5
     ? mix(uGlow0, uGlow1, g * 2.0)
     : mix(uGlow1, uGlow2, g * 2.0 - 1.0);

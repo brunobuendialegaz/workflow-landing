@@ -7,5 +7,10 @@
     "moment": "Alba",
     "title": "Un ThinkPad, siempre encendido.",
     "body": "Mientras el día empieza, el asistente ya está despierto en un portátil dedicado. Atiende desde el móvil y prepara el terreno antes de abrir el trabajo."
+  },
+  "summary": {
+    "moment": "Mañana",
+    "title": "Un resumen breve antes de empezar.",
+    "body": "Reúne en un solo mensaje lo importante de estudios, correo, agenda y actualidad. Sin ruido ni pestañas abiertas: solo lo que necesita atención hoy."
   }
 }

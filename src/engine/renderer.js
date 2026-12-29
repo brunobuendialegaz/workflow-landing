@@ -19,6 +19,9 @@ import { createForeground } from './layers/foreground.js';
  * @property {[number, number]} scale     Escala de la figura en NDC
  * @property {number} pointSize   Tamaño base del punto en px CSS
  * @property {number} count       Puntos de la figura (5000 móvil / 14000 escritorio)
+ * @property {number} poseA       Índice de la primera pose en la lista plana
+ * @property {number} poseB       Índice de la segunda pose en la lista plana
+ * @property {number} mix         Mezcla de poseB sobre poseA (0..1)
  * @property {import('./palette.js').PaletteRgb} palette  Colores de la escena activa en RGB
  */
 
@@ -27,15 +30,15 @@ import { createForeground } from './layers/foreground.js';
 /**
  * Crea las capas en orden de dibujo (de atrás hacia delante).
  * @param {WebGL2RenderingContext} gl
- * @param {Float32Array} points
+ * @param {readonly Float32Array[]} poses
  * @returns {{ draw: (state: RenderState) => void }}
  */
-export function createRenderer(gl, points) {
+export function createRenderer(gl, poses) {
   const layers = [
     createSky(gl),
     createStars(gl),
     createSea(gl),
-    createCloud(gl, points),
+    createCloud(gl, poses),
     createForeground(gl),
   ];
   return {

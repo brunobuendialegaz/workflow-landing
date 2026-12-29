@@ -6,23 +6,28 @@ import { createProgram } from '../gl.js';
 /** @typedef {import('../renderer.js').RenderState} RenderState */
 
 /**
- * Sube una pose a la tarjeta gráfica y la dibuja como nube de puntos.
+ * Sube las poses a la tarjeta gráfica y dibuja la mezcla entre dos de ellas.
  * @param {WebGL2RenderingContext} gl
- * @param {Float32Array} points
+ * @param {readonly Float32Array[]} poses
  * @returns {Layer}
  */
-export function createCloud(gl, points) {
+export function createCloud(gl, poses) {
   const program = createProgram(gl, vertSrc, fragSrc);
   const vao = gl.createVertexArray();
   if (!vao) throw new Error('No se pudo crear el VAO de la nube');
-  const buffer = gl.createBuffer();
-  if (!buffer) throw new Error('No se pudo crear el buffer de la nube');
+  /** @type {WebGLBuffer[]} */
+  const buffers = [];
 
   gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+  for (const points of poses) {
+    const buffer = gl.createBuffer();
+    if (!buffer) throw new Error('No se pudo crear el buffer de la nube');
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+    buffers.push(buffer);
+  }
   gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(1);
   gl.bindVertexArray(null);
 
   const u = {
@@ -36,6 +41,7 @@ export function createCloud(gl, points) {
     parallax: gl.getUniformLocation(program, 'uParallax'),
     touch: gl.getUniformLocation(program, 'uTouch'),
     push: gl.getUniformLocation(program, 'uPush'),
+    mix: gl.getUniformLocation(program, 'uMix'),
     glow0: gl.getUniformLocation(program, 'uGlow0'),
     glow1: gl.getUniformLocation(program, 'uGlow1'),
     glow2: gl.getUniformLocation(program, 'uGlow2'),
@@ -43,12 +49,16 @@ export function createCloud(gl, points) {
 
   return {
     /** @param {RenderState} state */
-    draw({ count, offset, scale, pointSize, time, motion, form, dpr, parallax, touch, push, palette }) {
+    draw({ count, offset, scale, pointSize, time, motion, form, dpr, parallax, touch, push, poseA, poseB, mix, palette }) {
       const [g0, g1, g2] = palette.glow;
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
       gl.useProgram(program);
       gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[poseA]);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[poseB]);
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
       gl.uniform1f(u.time, time);
       gl.uniform1f(u.motion, motion);
       gl.uniform1f(u.form, form);
@@ -59,6 +69,7 @@ export function createCloud(gl, points) {
       gl.uniform2f(u.parallax, parallax[0], parallax[1]);
       gl.uniform2f(u.touch, touch[0], touch[1]);
       gl.uniform1f(u.push, push);
+      gl.uniform1f(u.mix, mix);
       gl.uniform3f(u.glow0, g0[0], g0[1], g0[2]);
       gl.uniform3f(u.glow1, g1[0], g1[1], g1[2]);
       gl.uniform3f(u.glow2, g2[0], g2[1], g2[2]);

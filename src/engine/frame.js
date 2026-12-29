@@ -2,12 +2,19 @@ export const MAX_POINTS = 14000;
 
 /** @typedef {{ x: number, y: number, width: number, height: number }} Box */
 /** @typedef {{ width: number, height: number }} ViewSize */
+/**
+ * @typedef {object} Frame
+ * @property {[number, number]} offset
+ * @property {[number, number]} scale
+ * @property {number} pointSize
+ * @property {number} count
+ */
 
 /**
  * Encuadre de la figura a partir de su caja en pantalla y del tamaño CSS del lienzo.
  * @param {Box} box
  * @param {ViewSize} view
- * @returns {{ offset: [number, number], scale: [number, number], pointSize: number, count: number }}
+ * @returns {Frame}
  */
 export function frame(box, view) {
   const unit = Math.min(box.width / 1.9, box.height / 1.6, 420);
@@ -20,4 +27,20 @@ export function frame(box, view) {
   const pointSize = Math.min(3, Math.max(2, unit / 160));
   const count = view.width < 768 ? 5000 : MAX_POINTS;
   return { offset, scale, pointSize, count };
+}
+
+/**
+ * Mezcla dos encajes; el número de puntos sale del primero.
+ * @param {Frame} a
+ * @param {Frame} b
+ * @param {number} t
+ * @returns {Frame}
+ */
+export function mixFrame(a, b, t) {
+  return {
+    offset: [a.offset[0] + (b.offset[0] - a.offset[0]) * t, a.offset[1] + (b.offset[1] - a.offset[1]) * t],
+    scale: [a.scale[0] + (b.scale[0] - a.scale[0]) * t, a.scale[1] + (b.scale[1] - a.scale[1]) * t],
+    pointSize: a.pointSize + (b.pointSize - a.pointSize) * t,
+    count: a.count,
+  };
 }

@@ -1,6 +1,9 @@
 /**
  * Pastilla de depuración para ?debug=1. Mide FPS en ventanas de 500 ms.
- * @returns {{ tick: (now: number, count: number) => void, status: (text: string) => void }}
+ * @returns {{
+ *   tick: (now: number, count: number, form: number) => void,
+ *   status: (text: string, form?: number) => void,
+ * }}
  */
 export function createHud() {
   const el = document.createElement('div');
@@ -12,13 +15,17 @@ export function createHud() {
   let start = 0;
   let frames = 0;
   let points = 0;
+  /** @type {number | null} Sin motor no hay forma que enseñar. */
+  let form = null;
 
   const paint = (/** @type {number} */ fps) => {
-    el.textContent = mode === 'fps' ? `${fps} fps · ${points} pts` : mode;
+    const base = mode === 'fps' ? `${fps} fps · ${points} pts` : mode;
+    el.textContent = form === null ? base : `${base} · forma ${form.toFixed(2)}`;
   };
 
   return {
-    tick(now, count) {
+    tick(now, count, value) {
+      form = value;
       if (mode !== 'fps') return;
       points = count;
       // Un hueco largo es una pausa (pestaña oculta): se empieza a medir de nuevo.
@@ -36,7 +43,8 @@ export function createHud() {
         frames = 0;
       }
     },
-    status(text) {
+    status(text, value) {
+      if (text) form = value ?? null;
       if (!text) {
         mode = 'fps';
         start = 0;
@@ -45,7 +53,7 @@ export function createHud() {
         return;
       }
       mode = text;
-      el.textContent = text;
+      paint(0);
     },
   };
 }

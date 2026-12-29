@@ -1,9 +1,11 @@
 import { scenes } from './scenes/index.js';
-import { MAX_POINTS, frame } from './engine/frame.js';
+import { MAX_POINTS, mixFrame } from './engine/frame.js';
 import { createContext, resizeCanvas } from './engine/gl.js';
 import { toPalette } from './engine/palette.js';
 import { createRenderer } from './engine/renderer.js';
 import { createPointer } from './ui/pointer.js';
+import { computeProgress, settle } from './scroll/progress.js';
+import { measureLayout } from './scroll/measure.js';
 import { createHud } from './debug.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -18,8 +20,14 @@ function fallback() {
 
 function start() {
   const stage = document.querySelector('[data-stage]');
-  const figure = document.querySelector('[data-figure]');
-  if (!stage || !figure) {
+  const sectionEls = [...document.querySelectorAll('[data-scene]')];
+  /** @type {Element[]} */
+  const figureEls = [];
+  for (const section of sectionEls) {
+    const figure = section.querySelector('[data-figure]');
+    if (figure) figureEls.push(figure);
+  }
+  if (!stage || sectionEls.length === 0 || figureEls.length !== sectionEls.length) {
     console.warn('Falta la estructura de la escena.');
     fallback();
     return;
@@ -29,15 +37,16 @@ function start() {
   canvas.className = 'stage-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   stage.append(canvas);
-  const figureEl = figure;
   const pointer = createPointer();
 
   try {
     const context = createContext(canvas);
     if (!context) throw new Error('WebGL2 no disponible.');
     const gl = context;
-    const points = scene.poses[0](MAX_POINTS, 7);
-    const renderer = createRenderer(gl, points);
+    const poses = scenes.flatMap((s) => s.poses.map((p) => p(MAX_POINTS, 7)));
+    const poseCounts = scenes.map((s) => s.poses.length);
+    const poseScene = scenes.flatMap((s, index) => s.poses.map(() => index));
+    const renderer = createRenderer(gl, poses);
     root.classList.add('has-canvas');
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -47,16 +56,24 @@ function start() {
     let lastTs = 0;
     let time = 0;
     let count = MAX_POINTS;
-    let aspect = 1;
+    let forma = 0;
     let dpr = 1;
-    /** @type {[number, number]} */
-    let offset = [0, 0];
-    /** @type {[number, number]} */
-    let scale = [1, 1];
-    let pointSize = 2.5;
+    let aspect = 1;
+    let viewHeight = 0;
+    let ready = false;
+    /** @type {import('./scroll/progress.js').Section[]} */
+    let sections = [];
+    /** @type {import('./engine/frame.js').Frame[]} */
+    let frames = [];
+    let shownPose = 0;
 
     /** @returns {import('./engine/renderer.js').RenderState} */
     function state() {
+      const progress = computeProgress(window.scrollY, viewHeight, sections);
+      const { poseA, poseB, mix } = motion ? progress : settle(progress);
+      shownPose = poseA;
+      const fitted = mixFrame(frames[poseScene[poseA]], frames[poseScene[poseB]], mix);
+      forma = poseA + (poseB - poseA) * mix;
       return {
         time,
         motion,
@@ -66,16 +83,26 @@ function start() {
         parallax: motion ? pointer.parallax : [0, 0],
         touch: motion ? pointer.touch : [9, 9],
         push: motion ? pointer.push : 0,
-        offset,
-        scale,
-        pointSize,
-        count,
+        offset: fitted.offset,
+        scale: fitted.scale,
+        pointSize: fitted.pointSize,
+        count: fitted.count,
+        poseA,
+        poseB,
+        mix,
         palette: sceneSky,
       };
     }
 
     function draw() {
-      renderer.draw(state());
+      if (!ready) return;
+      const current = state();
+      count = current.count;
+      renderer.draw(current);
+    }
+
+    function staticStatus() {
+      if (motion === 0) hud?.status(`estático · ${count} pts`, forma);
     }
 
     /** @param {number} now */
@@ -88,7 +115,7 @@ function start() {
       assembly = Math.min(1, assembly + dt / 2.6);
       pointer.update(dt, now, time);
       draw();
-      hud?.tick(now, count);
+      hud?.tick(now, count, forma);
       raf = requestAnimationFrame(tick);
     }
 
@@ -107,23 +134,22 @@ function start() {
     function layout() {
       const size = resizeCanvas(gl, canvas);
       if (!size.width || !size.height) return;
-      const rect = figureEl.getBoundingClientRect();
-      // Con scrollY se mide como si la página estuviera arriba: el lienzo está fijo.
-      const box = {
-        x: rect.left,
-        y: rect.top + window.scrollY,
-        width: rect.width,
-        height: rect.height,
-      };
-      const fitted = frame(box, { width: size.width, height: size.height });
-      count = fitted.count;
-      offset = fitted.offset;
-      scale = fitted.scale;
-      pointSize = fitted.pointSize;
+      const measured = measureLayout(sectionEls, poseCounts, size);
+      sections = measured.sections;
+      frames = measured.frames;
+      viewHeight = size.height;
       dpr = size.dpr;
       aspect = size.width / size.height;
+      ready = true;
       draw();
-      if (motion === 0) hud?.status(`estático · ${count} pts`);
+      staticStatus();
+    }
+
+    function onScroll() {
+      if (motion !== 0 || !ready) return;
+      if (settle(computeProgress(window.scrollY, viewHeight, sections)).poseA === shownPose) return;
+      draw();
+      staticStatus();
     }
 
     function onVisibility() {
@@ -142,7 +168,7 @@ function start() {
         assembly = 1;
         stopLoop();
         draw();
-        hud?.status(`estático · ${count} pts`);
+        staticStatus();
       } else {
         motion = 1;
         hud?.status('');
@@ -152,8 +178,9 @@ function start() {
 
     const observer = new ResizeObserver(layout);
     observer.observe(canvas);
-    observer.observe(figureEl);
+    for (const el of [...sectionEls, ...figureEls]) observer.observe(el);
     window.addEventListener('resize', layout);
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
     mq.addEventListener('change', onMotionChange);
     // Si la gráfica se pierde, nos quedamos en el degradado CSS hasta recargar.
@@ -163,6 +190,7 @@ function start() {
       root.classList.remove('has-canvas');
       observer.disconnect();
       window.removeEventListener('resize', layout);
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVisibility);
       mq.removeEventListener('change', onMotionChange);
       canvas.remove();

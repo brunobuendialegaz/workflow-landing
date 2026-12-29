@@ -1,4 +1,5 @@
 import laptop from './laptop.js';
+import summary from './summary.js';
 
 /**
  * Colores del cielo de una escena, en hexadecimal.
@@ -24,4 +25,4 @@ import laptop from './laptop.js';
  */
 
 // Única lista de escenas y su orden. Para añadir o quitar una, edita solo esto.
-export const scenes = [laptop];
+export const scenes = [laptop, summary];

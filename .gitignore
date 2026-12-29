@@ -1,0 +1,11 @@
+# Skills de terceros: se instalan con scripts/skills.sh
+.agents/skills/
+.claude/skills/
+.claude/settings.local.json
+.impeccable/
+
+node_modules/
+dist/
+.astro/
+test-results/
+playwright-report/

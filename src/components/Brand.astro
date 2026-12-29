@@ -1,0 +1,13 @@
+---
+import { viewBox, tiles, dot, dotColor } from '../brand/mark.js';
+import copy from '../content/es.json';
+import '../styles/brand.css';
+---
+
+<div class="brand">
+  <span>{copy.page.brand}</span>
+  <svg viewBox={viewBox} aria-hidden="true">
+    {tiles.map((d) => <path d={d} />)}
+    <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={dotColor} />
+  </svg>
+</div>

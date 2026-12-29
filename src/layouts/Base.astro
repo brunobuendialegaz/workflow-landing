@@ -1,6 +1,8 @@
 ---
 import '../styles/tokens.css';
 import '../styles/base.css';
+import Brand from '../components/Brand.astro';
+import copy from '../content/es.json';
 
 interface Props {
   title: string;
@@ -10,6 +12,9 @@ interface Props {
 
 const { title, description, sky } = Astro.props;
 const skyVars = `--sky-top:${sky.top};--sky-bottom:${sky.bottom};--sky-accent:${sky.accent}`;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+// Quien genera la miniatura al compartir pide una dirección completa.
+const absolute = (path: string) => new URL(path, Astro.site).href;
 ---
 
 <!doctype html>
@@ -18,10 +23,22 @@ const skyVars = `--sky-top:${sky.top};--sky-bottom:${sky.bottom};--sky-accent:${
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <link rel="icon" href="data:," />
     <meta name="description" content={description} />
+    <link rel="icon" href={`${base}favicon-32.png`} sizes="32x32" type="image/png" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={copy.page.brand} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={absolute(Astro.url.pathname)} />
+    <meta property="og:image" content={absolute(`${base}og.png`)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
+    <Brand />
     <slot />
   </body>
 </html>

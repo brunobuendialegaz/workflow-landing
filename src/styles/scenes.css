@@ -51,6 +51,9 @@ html.is-stepped .scene {
 
 html.is-stepped .scene[data-scrollable] {
   touch-action: pan-y pinch-zoom;
+  /* El texto que se desplaza se desvanece antes de llegar a la marca. */
+  -webkit-mask-image: linear-gradient(transparent 2rem, #000 var(--brand-space));
+  mask-image: linear-gradient(transparent 2rem, #000 var(--brand-space));
 }
 
 html.is-stepped.is-zoomed .scene,
@@ -60,6 +63,8 @@ html.is-stepped.is-zoomed .scene[data-scrollable] {
 
 .scene-figure {
   min-height: 0;
+  /* Hueco para la marca. El texto no se mueve: solo encoge la caja de la figura. */
+  margin-top: var(--brand-space);
 }
 
 .scene-text {
@@ -124,6 +129,12 @@ html.is-stepped.is-zoomed .scene[data-scrollable] {
   .scene {
     grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
     grid-template-rows: 1fr;
+  }
+
+  /* En columnas el texto va a la izquierda y no pasa por debajo de la marca. */
+  html.is-stepped .scene[data-scrollable] {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .scene-figure {

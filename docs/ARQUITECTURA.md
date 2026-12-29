@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Estado: **dos escenas; un toque lanza la transición** (tarea 04b). Lo marcado como (pendiente) aún no existe.
+> Estado: **dos escenas; un toque lanza la transición** (tarea 04c). Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
@@ -11,7 +11,8 @@ nada.
 ## Carpetas
 ```text
 src/
-  content/es.json      textos: `page`, `moments` (nombre de cada franja), `ui` y uno por escena (clave = id)
+  brand/mark.js        dibujo y colores del logo (única copia)
+  content/es.json      textos: `page` (con la marca), `moments` (nombre de cada franja), `ui` y uno por escena (clave = id)
   scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene`
   scenes/<id>.js       una escena: cielo, duración y formas
   scenes/shapes.js     azar con semilla y figuras reutilizables (línea, plano, anillo, mancha)
@@ -30,15 +31,18 @@ src/
   ui/stage.js          busca en el DOM el escenario, las secciones y sus figuras
   ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
   ui/controls.js       (pendiente) pausa
-  styles/              tokens, base, scenes, index-bar (la barra) y scene-page (las páginas)
-  layouts/Base.astro   el <html> y <head> comunes
+  styles/              tokens, base, scenes, brand, index-bar (la barra) y scene-page (las páginas)
+  layouts/Base.astro   el <html> y <head> comunes, con la marca, los iconos y la miniatura
+  components/Brand.astro       logo y nombre, en SVG en línea
   components/SceneIndex.astro  HTML de la barra de franjas
   pages/index.astro    genera la portada al compilar
   pages/[scene].astro  una página «Más información» por escena
   main.js              conecta las piezas y decide el modo (pasos o scroll normal)
   loop.js              reloj, estado de cada fotograma y bucle de dibujo
   debug.js             la pastilla de ?debug=1
+public/                iconos y miniatura para compartir (los genera scripts/icons.js)
 tests/
+  brand.spec.js        la marca sale en todas las páginas sin tapar nada, y los iconos existen
   landing.spec.js      pruebas de la página (Playwright)
   scene-index.spec.js  pruebas de la barra y de las páginas
   transition.test.js   pruebas de steps/ (Vitest)
@@ -46,6 +50,7 @@ tests/
 vitest.config.js       Vitest solo recoge tests/*.test.js
 playwright.config.js   configuración de Playwright (servidor y Chromium)
 .github/workflows/deploy.yml  publicación en GitHub Pages al hacer push a main
+scripts/icons.js       `npm run icons`: crea public/ a partir de brand/mark.js
 scripts/skills.sh      skills de los agentes (no forma parte de la web)
 ```
 
@@ -74,6 +79,12 @@ la franja activa y escribe `--mark-x/y/w/h`; el CSS desliza hasta ahí la marca 
 
 Astro compila `pages/[scene].astro` una vez por escena (`getStaticPaths`): es como una función que
 devuelve un HTML por cada elemento de la lista (decisión [011](decisiones/011-indice-y-paginas.md)).
+
+## La marca
+`layouts/Base.astro` pone `Brand.astro` en todas las páginas (como un `include` de cabecera). Los
+números que se tocan están al principio de `styles/brand.css`: intensidad, distancia a la esquina y
+`--brand-space`, el hueco que la caja de la figura deja libre arriba (decisión
+[012](decisiones/012-marca.md)). `public/` se copia tal cual al publicar.
 
 ## Flujo de dibujo
 1. Cada escena describe sus formas como funciones que devuelven puntos; `main.js` las genera todas

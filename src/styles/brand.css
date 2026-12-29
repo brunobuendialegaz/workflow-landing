@@ -1,0 +1,40 @@
+/* Logo y nombre arriba a la derecha, sin fondo ni sombra. Los números que se tocan: */
+:root {
+  --brand-opacity: 0.55;
+  --brand-dot-opacity: 0.9; /* el punto naranja: más fuerte, o se ve marrón */
+  --brand-top: 1.125rem;
+  --brand-right: 1.375rem;
+  /* Franja que la figura de cada escena deja libre arriba para no tocar la marca. */
+  --brand-space: calc(var(--brand-top) + 1.875rem);
+}
+
+.brand {
+  /* absolute y no fixed: en una página con scroll se va con ella y no pisa el texto. */
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--brand-top));
+  right: calc(env(safe-area-inset-right, 0px) + var(--brand-right));
+  z-index: var(--z-bar);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
+.brand svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
+
+.brand span,
+.brand path {
+  opacity: var(--brand-opacity);
+}
+
+.brand circle {
+  opacity: var(--brand-dot-opacity);
+}

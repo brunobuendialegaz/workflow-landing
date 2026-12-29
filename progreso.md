@@ -16,10 +16,10 @@ https://brunobuendialegaz.github.io/workflow-landing/
 - 010: un toque, una transición; índice fijo sin horas; una página por escena (04b).
 - Los agentes escriben; cada tarea deja un reto. Sonido e inglés, al final.
 - El CSS coloca la figura. Una capa por fichero.
-- Minimalista: sin sombras ni velos; la marca del índice, glassmorphism.
+- Minimalista: sin sombras ni velos; cristal en marca y botón, esquinas `--radius`, color por franja.
 
 ## Pendiente
-- Móvil: el mar de puntos pasa bajo el texto al no haber velo; decidir si se atenúa.
+- `tareas/09b`: primer plano y mar con personalidad (incluye leer el texto en móvil), tras la 09.
 - Diseño y contenido de cada página «Más información» (tareas propias).
 - Probar en móvil, panel táctil y ratón reales: un gesto, un paso.
 - Ver los 60 fps con el portátil en modo equilibrado (en ahorro el navegador topa en 30).

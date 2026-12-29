@@ -1,9 +1,25 @@
 :root {
   --index-height: 3.5rem;
-  /* El cristal de la marca: relleno, borde y cuánto desenfoca lo de detrás. */
-  --glass: rgb(255 255 255 / 12%);
-  --glass-edge: rgb(255 255 255 / 30%);
-  --glass-blur: blur(10px) saturate(160%);
+}
+
+/* El color de cada momento del día. Solo lo luce la franja activa. */
+[data-slot='laptop'] {
+  --slot-color: #ff9e8c;
+}
+[data-slot='summary'] {
+  --slot-color: #ffcf6b;
+}
+[data-slot='request'] {
+  --slot-color: #7fd0ff;
+}
+[data-slot='relay'] {
+  --slot-color: #fff18a;
+}
+[data-slot='rules'] {
+  --slot-color: #ff9248;
+}
+[data-slot='care'] {
+  --slot-color: #b9a6ff;
 }
 
 .scene-index {
@@ -56,10 +72,10 @@ html:has(.scene[data-scrollable]) .scene-index::before {
   align-items: center;
   justify-content: center;
   min-width: 2.5rem;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   padding: 0 0.25rem;
-  border-radius: 999px;
-  color: var(--ink-muted);
+  border-radius: var(--radius);
+  color: var(--ink);
   font-size: 0.9rem;
   line-height: 1.2;
   text-decoration: none;
@@ -70,7 +86,7 @@ html:has(.scene[data-scrollable]) .scene-index::before {
 }
 
 .index-link[aria-current='location'] {
-  color: var(--ink);
+  color: var(--slot-color);
 }
 
 .index-empty {
@@ -92,21 +108,23 @@ html:has(.scene[data-scrollable]) .scene-index::before {
 }
 
 .index-link:focus-visible {
-  outline: 2px solid var(--sky-accent);
+  outline: 2px solid var(--slot-color);
   outline-offset: 2px;
 }
 
-/* La marca: una caja del tamaño de la franja activa, que se desliza hasta ella. */
+/* La marca: un cristal del tamaño de la franja activa, detrás de ella, que se desliza. */
 .index-mark {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  z-index: 0;
   width: var(--mark-w, 0px);
   height: var(--mark-h, 0px);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   opacity: 0;
   pointer-events: none;
   transform: translate3d(var(--mark-x, 0px), var(--mark-y, 0px), 0);
@@ -123,7 +141,7 @@ html:has(.scene[data-scrollable]) .scene-index::before {
     height 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Móvil: un punto por franja y uno mayor, de color, que es la marca. */
+/* Móvil: un punto por franja; el activo, mayor y con su color. */
 @media (max-width: 39.99rem) {
   .index-link::before,
   .index-empty::before {
@@ -134,15 +152,9 @@ html:has(.scene[data-scrollable]) .scene-index::before {
     background: currentColor;
   }
 
-  .index-mark::after {
-    content: '';
-    width: 1.6rem;
-    height: 1.6rem;
-    border: 1px solid var(--glass-edge);
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--sky-accent) 0 0.25rem, var(--glass) 0.3rem);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+  .index-link[aria-current='location']::before {
+    width: 0.7rem;
+    height: 0.7rem;
   }
 }
 
@@ -168,14 +180,5 @@ html:has(.scene[data-scrollable]) .scene-index::before {
     clip: auto;
     clip-path: none;
     white-space: nowrap;
-  }
-
-  .index-mark {
-    z-index: 0;
-    border: 1px solid var(--glass-edge);
-    border-radius: 999px;
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
   }
 }

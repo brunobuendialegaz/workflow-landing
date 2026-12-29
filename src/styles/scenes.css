@@ -99,8 +99,11 @@ html.is-stepped.is-zoomed .scene[data-scrollable] {
   min-height: 2.75rem;
   margin-top: 1.25rem;
   padding: 0.5rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
-  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--ink);
   font-size: 0.9rem;
   line-height: 1.2;

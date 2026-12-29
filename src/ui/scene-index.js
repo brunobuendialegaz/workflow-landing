@@ -40,10 +40,6 @@ export function createSceneIndex(navEl, sectionEls, onSelect) {
       else link.removeAttribute('aria-current');
     }
     place(id);
-    const section = sectionEls.find((el) => el.dataset.scene === id);
-    const accent = section?.style.getPropertyValue('--sky-accent').trim();
-    if (accent) navEl.style.setProperty('--sky-accent', accent);
-    else navEl.style.removeProperty('--sky-accent');
     if (!ready) {
       ready = true;
       navEl.dataset.ready = '';

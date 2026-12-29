@@ -7,6 +7,11 @@
   --font-sans: system-ui, sans-serif;
   --margin-x: clamp(1.25rem, 6vw, 5.5rem);
   --margin-bottom: calc(var(--index-height, 0px) + env(safe-area-inset-bottom, 0px) + 1.25rem);
+  /* El cristal de la marca y del botón: relleno, borde y cuánto desenfoca lo de detrás. */
+  --glass: rgb(255 255 255 / 12%);
+  --glass-edge: rgb(255 255 255 / 30%);
+  --glass-blur: blur(10px) saturate(160%);
+  --radius: 0.6rem;
   --z-stage: -1;
   --z-bar: 5;
   --z-hud: 10;

@@ -1,6 +1,6 @@
 # 10 · Pulido y revisión final
 
-**Depende de:** 09.
+**Depende de:** 09b.
 
 **Objetivo.** Que impresione: ritmo, tipografía, transiciones y algún detalle como texto que se
 descifra.

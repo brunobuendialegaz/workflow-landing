@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { frame } from '../src/engine/frame.js';
 import { hexToRgb } from '../src/engine/palette.js';
+import { maxSkyLum, limitColor, CONTRAST } from '../src/engine/legibility.js';
 import { cycleState } from '../src/steps/cycle.js';
 import relay, { figure, pose } from '../src/scenes/relay.js';
 
@@ -45,22 +46,24 @@ function contrast(a, b) {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/** Color del cielo como sky.frag.glsl (u, v en 0..1). */
+const INK = hexToRgb('#f2efe9');
+const MUTED = hexToRgb('#d6d2cb');
+const ACCENT = hexToRgb(relay.sky.accent);
+const MAX_LUM = maxSkyLum([INK, MUTED, ACCENT], Boolean(relay.cycle));
+
+/** Color del cielo bajo la máscara del texto (degradado ya limitado a MAX_LUM). */
 function skyColor(u, v) {
   const sky = relay.sky;
   const top = hexToRgb(sky.top);
+  const mid = hexToRgb(sky.mid);
   const bottom = hexToRgb(sky.bottom);
-  const accent = hexToRgb(sky.accent);
   const s = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
-  const t = s(0, 1, Math.pow(v, 0.85));
-  const base = top.map((c, i) => bottom[i] + (c - bottom[i]) * t);
-  const haze = Math.exp(-((u - 0.5) ** 2 + ((v - 0.06) * 2.2) ** 2) * 3.5) * 0.16;
-  const mixed = base.map((c, i) => c + (accent[i] - c) * haze);
-  const vig = s(0.35, 0.95, Math.hypot(u - 0.5, v - 0.5) * 1.25);
-  return mixed.map((c) => c * (1 - vig * 0.1));
+  const upper = mid.map((c, i) => c + (top[i] - c) * s(0.45, 1, v));
+  const base = bottom.map((c, i) => c + (upper[i] - c) * s(-0.05, 0.55, v));
+  return limitColor(base, MAX_LUM);
 }
 
 /** Desbordamiento máximo de la figura transformada (yaw ±0.3, ladeo ±0.09, balanceo ±0.035). */
@@ -173,7 +176,7 @@ test('encaje de relay en siete tamaños: sin solapes ni desbordes, logo legible 
       if (card.glass) bg = bg.map((c) => c + (1 - c) * 0.03);
       const fg = parseRgb(card.color);
       const rendered = card.glass ? fg : bg.map((c, i) => c + (fg[i] - c) * card.opacity);
-      expect(contrast(rendered, bg), `contraste ${label}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(rendered, bg), `contraste ${label}`).toBeGreaterThanOrEqual(CONTRAST);
     }
   }
 });

@@ -2,10 +2,15 @@
 /**
  * @typedef {object} PaletteRgb
  * @property {Rgb} top
+ * @property {Rgb} mid
  * @property {Rgb} bottom
  * @property {Rgb} accent
  * @property {readonly [Rgb, Rgb, Rgb]} glow
- * @property {number} sparkle
+ * @property {number} sunX
+ * @property {number} sunPower
+ * @property {Rgb} sunColor
+ * @property {number} clouds
+ * @property {number} stars
  */
 
 /**
@@ -19,6 +24,17 @@ export function hexToRgb(hex) {
 }
 
 /**
+ * Convierte componentes 0..1 a hexadecimal.
+ * @param {Rgb} rgb
+ * @returns {string}
+ */
+export function rgbToHex(rgb) {
+  /** @param {number} v @returns {string} */
+  const hex = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0');
+  return `#${hex(rgb[0])}${hex(rgb[1])}${hex(rgb[2])}`;
+}
+
+/**
  * Convierte los colores de una escena a RGB una sola vez.
  * @param {import('../scenes/index.js').SkyColors} sky
  * @returns {PaletteRgb}
@@ -26,10 +42,15 @@ export function hexToRgb(hex) {
 export function toPalette(sky) {
   return {
     top: hexToRgb(sky.top),
+    mid: hexToRgb(sky.mid),
     bottom: hexToRgb(sky.bottom),
     accent: hexToRgb(sky.accent),
     glow: [hexToRgb(sky.glow[0]), hexToRgb(sky.glow[1]), hexToRgb(sky.glow[2])],
-    sparkle: sky.sparkle ?? 0,
+    sunX: sky.sun.x,
+    sunPower: sky.sun.power,
+    sunColor: hexToRgb(sky.sun.color),
+    clouds: sky.clouds,
+    stars: sky.stars,
   };
 }
 
@@ -40,6 +61,11 @@ function mixRgb(a, b, t) {
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t,
   ];
+}
+
+/** @param {number} a @param {number} b @param {number} t @returns {number} */
+function mixNumber(a, b, t) {
+  return a + (b - a) * t;
 }
 
 /**
@@ -54,9 +80,14 @@ export function mixPalette(a, b, t) {
   if (t >= 1) return b;
   return {
     top: mixRgb(a.top, b.top, t),
+    mid: mixRgb(a.mid, b.mid, t),
     bottom: mixRgb(a.bottom, b.bottom, t),
     accent: mixRgb(a.accent, b.accent, t),
     glow: [mixRgb(a.glow[0], b.glow[0], t), mixRgb(a.glow[1], b.glow[1], t), mixRgb(a.glow[2], b.glow[2], t)],
-    sparkle: a.sparkle + (b.sparkle - a.sparkle) * t,
+    sunX: mixNumber(a.sunX, b.sunX, t),
+    sunPower: mixNumber(a.sunPower, b.sunPower, t),
+    sunColor: mixRgb(a.sunColor, b.sunColor, t),
+    clouds: mixNumber(a.clouds, b.clouds, t),
+    stars: mixNumber(a.stars, b.stars, t),
   };
 }

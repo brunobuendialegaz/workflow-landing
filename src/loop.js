@@ -1,8 +1,9 @@
 import { MAX_POINTS, MAX_LIVE_POINTS, isSmallView, mixFrame } from './engine/frame.js';
 import { resizeCanvas } from './engine/gl.js';
 import { mixPalette } from './engine/palette.js';
+import { isNarrowLayout } from './engine/sky-arc.js';
 import { cycleState } from './steps/cycle.js';
-import { measureFrames } from './ui/measure.js';
+import { measureLayout } from './ui/measure.js';
 
 /**
  * @typedef {object} LoopOptions
@@ -15,6 +16,7 @@ import { measureFrames } from './ui/measure.js';
  * @property {ReturnType<typeof import('./ui/scenes-view.js').createSceneView>} view
  * @property {ReturnType<typeof import('./ui/pointer.js').createPointer>} pointer
  * @property {readonly import('./engine/palette.js').PaletteRgb[]} palettes
+ * @property {readonly number[]} maxLums
  * @property {readonly import('./scenes/index.js').Scene[]} scenes
  * @property {() => number} getMotion
  * @property {() => boolean} isStepped
@@ -30,11 +32,15 @@ import { measureFrames } from './ui/measure.js';
  * @param {LoopOptions} options
  */
 export function createLoop({
-  gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, scenes,
+  gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, maxLums, scenes,
   getMotion, isStepped, isPaused, onSettle, onCycle, onFrame, onStatic,
 }) {
   /** @type {import('./engine/frame.js').Frame[]} */
   let frames = [];
+  /** @type {number[]} */
+  let edges = [];
+  let bar = 0;
+  let narrow = false;
   let viewWidth = 0;
   let viewHeight = 0;
   let ready = false;
@@ -59,7 +65,12 @@ export function createLoop({
   }
 
   function measure() {
-    if (viewWidth && viewHeight) frames = measureFrames(sectionEls, { width: viewWidth, height: viewHeight });
+    if (!viewWidth || !viewHeight) return;
+    const measured = measureLayout(sectionEls, { width: viewWidth, height: viewHeight });
+    frames = measured.frames;
+    edges = measured.edges;
+    bar = measured.bar;
+    narrow = isNarrowLayout(viewWidth, viewHeight);
   }
 
   /** @returns {import('./engine/renderer.js').RenderState} */
@@ -67,9 +78,14 @@ export function createLoop({
     const snap = stepper.snapshot();
     const { from, to } = snap;
     const motion = getMotion();
+    const stepped = isStepped();
     const fitted = mixFrame(frames[from], frames[to], snap.mix);
     forma = from + (to - from) * snap.mix;
-    if (isStepped()) {
+    // Cada extremo se resuelve antes de mezclar: una sección desplazable no da un salto a mitad.
+    const edgeOf = (/** @type {number} */ i) => (sectionEls[i]?.hasAttribute('data-scrollable') ? 1 : edges[i]);
+    const edge = motion === 0 || !stepped ? 1 : edgeOf(from) + (edgeOf(to) - edgeOf(from)) * snap.skyMix;
+    const maxLum = maxLums[from] + (maxLums[to] - maxLums[from]) * snap.skyMix;
+    if (stepped) {
       view.show(snap.textScene, snap.textOpacity);
       root.dataset.busy = snap.busy ? 'true' : 'false';
     }
@@ -78,7 +94,7 @@ export function createLoop({
     const cycle = textScene.cycle
       ? cycleState(motion === 0 ? 0 : cycleTime, textScene.cycle, motion === 0)
       : null;
-    if (isStepped()) onCycle(snap.textScene, cycle ? cycle.step : -1, cycle ? cycle.rest : true);
+    if (stepped) onCycle(snap.textScene, cycle ? cycle.step : -1, cycle ? cycle.rest : true);
     let liveCount = 0;
     const liveFn = textScene.live;
     if (liveFn && cycle && liveAlpha > 0) {
@@ -92,6 +108,7 @@ export function createLoop({
       offset: fitted.offset, scale: fitted.scale, pointSize: fitted.pointSize, count: fitted.count,
       poseA: scenePose[from], poseB: scenePose[to], mix: snap.progress, seed: snap.seed,
       palette: mixPalette(palettes[from], palettes[to], snap.skyMix),
+      narrow, edge, bar, maxLum,
       livePoints: liveCount > 0 ? liveBuffer : null,
       liveCount,
       liveAlpha: liveCount > 0 ? liveAlpha : 0,

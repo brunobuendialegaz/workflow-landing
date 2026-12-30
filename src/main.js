@@ -1,7 +1,8 @@
 import { scenes } from './scenes/index.js';
 import { MAX_POINTS } from './engine/frame.js';
 import { createContext } from './engine/gl.js';
-import { toPalette } from './engine/palette.js';
+import { toPalette, hexToRgb } from './engine/palette.js';
+import { maxSkyLum } from './engine/legibility.js';
 import { createRenderer } from './engine/renderer.js';
 import { createPointer } from './ui/pointer.js';
 import { createInput } from './ui/input.js';
@@ -12,14 +13,14 @@ import { createControls } from './ui/controls.js';
 import { createStepper } from './steps/transition.js';
 import { createLoop } from './loop.js';
 import { createHud } from './debug.js';
-
 const params = new URLSearchParams(window.location.search);
 const hud = params.get('debug') === '1' ? createHud() : null;
 const root = document.documentElement;
 /** @type {string[]} */ const sceneIds = scenes.map((s) => s.id);
 const palettes = scenes.map((s) => toPalette(s.sky));
-const fallback = () => hud?.status('fallback CSS · 0 pts');
-const stageDom = readStage(scenes.length);
+const css = getComputedStyle(root);
+const maxLums = scenes.map((s) => maxSkyLum([hexToRgb(css.getPropertyValue('--ink').trim()), hexToRgb(css.getPropertyValue('--ink-muted').trim()), hexToRgb(s.sky.accent)], Boolean(s.cycle)));
+const fallback = () => hud?.status('fallback CSS · 0 pts'); const stageDom = readStage(scenes.length);
 const sectionEls = stageDom?.sectionEls ?? [];
 const indexNav = document.querySelector('[data-scene-index]');
 /** @type {(id: string) => void} */
@@ -88,7 +89,7 @@ function start() {
     /** @param {number} index */
     const syncHash = (index) => history.replaceState(null, '', `${location.pathname}${location.search}#${sceneIds[index]}`);
     loop = createLoop({
-      gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, scenes,
+      gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, maxLums, scenes,
       getMotion: () => motion,
       isStepped: () => stepped,
       isPaused: controls.isPaused,
@@ -195,6 +196,5 @@ function start() {
     fallback();
   }
 }
-
 if (params.get('nowebgl') === '1') fallback();
 else start();

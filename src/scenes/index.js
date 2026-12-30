@@ -6,13 +6,16 @@ import rules from './rules.js';
 import care from './care.js';
 
 /**
- * Colores del cielo de una escena, en hexadecimal.
+ * Colores y datos del cielo de una escena.
  * @typedef {object} SkyColors
  * @property {string} top
+ * @property {string} mid
  * @property {string} bottom
  * @property {string} accent
  * @property {readonly [string, string, string]} glow
- * @property {number} [sparkle]  Destellos de las estrellas (0..1)
+ * @property {{ x: number, power: number, color: string }} sun
+ * @property {number} clouds  Nubes (0..1)
+ * @property {number} stars  Estrellas (0..1)
  */
 
 /**

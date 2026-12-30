@@ -2,32 +2,131 @@
 precision highp float;
 
 uniform vec3 uTop;
+uniform vec3 uMid;
 uniform vec3 uBottom;
 uniform vec3 uAccent;
+uniform vec3 uSunCol;
+uniform vec2 uSun;
+uniform float uAspect;
 uniform float uTime;
-uniform float uMotion;
-uniform float uDawn;
+uniform float uSunPower;
+uniform float uClouds;
+uniform float uNarrow;
+uniform float uEdge;
+uniform float uBar;
+uniform float uMaxLum;
 
 in vec2 vUv;
 out vec4 outColor;
 
+float h(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float n(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(h(i), h(i + vec2(1.0, 0.0)), f.x),
+    mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+float fbm4(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * n(p);
+    p = p * 2.03 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return s;
+}
+
+vec3 toLinear(vec3 c) {
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+
+vec3 toSrgb(vec3 c) {
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+
+float luminance(vec3 c) {
+  return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
 void main() {
-  float t = smoothstep(0.0, 1.0, pow(vUv.y, 0.85));
-  vec3 color = mix(uBottom, uTop, t);
+  vec2 uv = vUv;
+  float asp = uAspect;
+  vec2 p = vec2(uv.x * asp, uv.y);
 
-  // Bruma cálida baja de amanecer.
-  vec2 hazePos = vec2(0.5 + sin(uTime * 0.12 * uMotion) * 0.04, 0.06);
-  vec2 d = (vUv - hazePos) * vec2(1.0, 2.2);
-  float haze = exp(-dot(d, d) * 3.5);
-  color = mix(color, uAccent, haze * (0.16 + 0.26 * uDawn));
+  // Degradado de tres paradas.
+  vec3 color = mix(uMid, uTop, smoothstep(0.45, 1.0, uv.y));
+  color = mix(uBottom, color, smoothstep(-0.05, 0.55, uv.y));
 
-  // Viñeta perimetral muy ligera.
-  float vignette = smoothstep(0.35, 0.95, length(vUv - 0.5) * 1.25);
+  vec2 toSun = p - vec2(uSun.x * asp, uSun.y);
+  float d = length(toSun);
+
+  // Nubes: se saltan si no hay; ni bajo v = 0.12 ni en la esquina de la marca.
+  if (uClouds > 0.001 && uv.y > 0.12) {
+    float quiet = mix(
+      mix(0.25, 1.0, smoothstep(0.22, 0.55, uv.x)),
+      mix(0.2, 1.0, smoothstep(0.28, 0.5, uv.y)),
+      uNarrow
+    );
+    float corner = smoothstep(0.62, 0.82, uv.x) * smoothstep(0.68, 0.88, uv.y);
+    quiet *= 1.0 - corner;
+    if (quiet > 0.001) {
+      vec2 cp = vec2(p.x * 1.5 - uTime * 0.025, uv.y * 2.7);
+      float warp = 0.35 * n(cp * 2.0);
+      float body = smoothstep(0.45, 0.72, fbm4(cp + warp));
+      float cl = body * uClouds * quiet * smoothstep(0.12, 0.4, uv.y);
+      if (cl > 0.001) {
+        vec3 cloud = mix(vec3(0.86, 0.9, 1.0), uAccent, exp(-d * 1.7)) * (1.0 - 0.16 * body);
+        color = mix(color, cloud, min(1.0, cl * 0.95));
+      }
+    }
+  }
+
+  // Máscara del texto y de la barra; dentro, se limita el brillo sin tocar el tono.
+  float textMask = mix(
+    1.0 - smoothstep(uEdge, uEdge + 0.42, uv.x),
+    1.0 - smoothstep(uEdge, uEdge + 0.24, uv.y),
+    uNarrow
+  );
+  float barMask = 1.0 - smoothstep(uBar, uBar + 0.14, uv.y);
+  float mask = max(textMask, barMask);
+  if (mask > 0.001) {
+    vec3 lin = toLinear(clamp(color, 0.0, 1.0));
+    float lum = luminance(lin);
+    if (lum > uMaxLum) {
+      vec3 limited = toSrgb(lin * (uMaxLum / max(lum, 1e-5)));
+      color = mix(color, limited, mask);
+    }
+  }
+
+  // Sol: disco, halo y rayos; dentro de la máscara, resplandor suave al 50 %.
+  if (uSunPower > 0.001) {
+    float disc = clamp(exp(-d * d * 260.0) * uSunPower * 1.8, 0.0, 0.96);
+    float soft = clamp(exp(-d * d * 260.0) * uSunPower * 0.9, 0.0, 0.48);
+    color = mix(color, uSunCol * vec3(1.08, 1.04, 0.92), mix(disc, soft, mask));
+    float outMask = 1.0 - mask;
+    if (outMask > 0.001) {
+      float an = d > 1e-4 ? atan(toSun.y, toSun.x) : 0.0;
+      float rays = pow(0.5 + 0.5 * sin(an * 11.0 + uTime * 0.12) * sin(an * 7.0 - uTime * 0.09), 3.0) * uSunPower;
+      float halo = uSunPower * (exp(-d * 5.0) * 0.3 + rays * exp(-d * 2.6) * 0.14);
+      color += uSunCol * halo * outMask;
+    }
+  }
+
+  // Viñeta y dithering fijo (sin tiempo).
+  float vignette = smoothstep(0.35, 0.95, length(uv - 0.5) * 1.25);
   color *= 1.0 - vignette * 0.10;
-
-  // Dithering para evitar bandas de 8 bits en el cielo oscuro.
-  float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-  color += (noise - 0.5) / 255.0;
+  color += (h(gl_FragCoord.xy) - 0.5) / 255.0;
 
   outColor = vec4(color, 1.0);
 }

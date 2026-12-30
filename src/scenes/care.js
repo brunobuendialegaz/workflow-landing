@@ -177,10 +177,9 @@ export function pose(count, seed, stars = STARS, lines = LINES) {
 const care = {
   id: /** @type {const} */ ('care'),
   sky: {
-    top: '#0d0a2e',
-    bottom: '#1d1b52',
-    accent: '#b9c8ff',
+    top: '#0d0a2e', mid: '#17153f', bottom: '#1d1b52', accent: '#b9c8ff',
     glow: /** @type {readonly [string, string, string]} */ (['#dfe6ff', '#9fb2ff', '#6f7fe0']),
+    sun: { x: 1.16, power: 0, color: '#ffa85c' }, clouds: 0, stars: 1,
   },
   poses: [pose],
 };

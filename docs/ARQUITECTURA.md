@@ -28,7 +28,9 @@ src/
   scenes/relay-light.js  emisor genérico de luz viva: brillo de nodos, cometa y anillo (puro)
   scenes/relay-logos.js  generado por `scripts/logos.js`: puntos enteros de los 4 logos
   scenes/shapes.js     azar con semilla y figuras reutilizables (línea, plano, anillo, arco, mancha)
-  engine/palette.js    colores de la escena a RGB 0..1 y mezcla de dos paletas
+  engine/palette.js    colores y datos del cielo a RGB 0..1 y mezcla de dos paletas
+  engine/sky-arc.js    recorrido del sol (u, v) según el ancho y el avance del día (puro)
+  engine/legibility.js luminancia máxima legible y límite de color sin cambiar el tono (puro)
   engine/gl.js         contexto WebGL2, compilación de shaders y tamaño del lienzo
   engine/frame.js      encaja la figura en el hueco que deja el CSS y define los topes de puntos
   engine/renderer.js   tipos RenderState / Layer, y orden de las capas
@@ -39,7 +41,7 @@ src/
   steps/wheel.js       separa un gesto de rueda o panel táctil de su inercia (pura)
   ui/input.js          rueda, dedo y teclado → «una escena más» o «una menos»
   ui/scenes-view.js    qué texto se ve y qué escena pide el `#` de la dirección
-  ui/measure.js        lee del DOM el encaje de cada figura
+  ui/measure.js        lee del DOM el encaje de cada figura, el borde del texto y la barra
   ui/scene-index.js    barra de franjas: coloca la marca y sigue a la escena visible
   ui/stage.js          busca en el DOM el escenario, las secciones y sus figuras
   ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
@@ -66,9 +68,11 @@ tests/
   transition.test.js   pruebas de steps/ (Vitest)
   cycle.test.js        pruebas del reloj del ciclo (Vitest)
   relay.test.js        figura, luz viva, logos, cielo y encaje (Vitest)
+  sky.test.js          arco del sol, paleta del cielo y límite de contraste (Vitest)
   request.test.js      figura del puente: total, determinismo, NaN y límites (Vitest)
-  rules.test.js        figura del candado, `writeArc` y contraste del cielo (Vitest)
-  care.test.js         constelación y contraste del cielo (Vitest)
+  rules.test.js        figura del candado, `writeArc` y límite de contraste del cielo (Vitest)
+  care.test.js         constelación y límite de contraste del cielo (Vitest)
+  sky.spec.js          contraste del cielo bajo el texto con captura, en escritorio y móvil (Playwright)
   links.test.js        validación de `page.links` y `ui.github` (Vitest)
   relay.spec.js        ciclo, pausa, teclado y preferencias en `relay` (Playwright)
   relay-layout.spec.js encaje, logo legible y contraste en 7 tamaños (Playwright)
@@ -123,16 +127,22 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
 ## Flujo de dibujo
 1. Cada escena describe sus formas como funciones que devuelven puntos; `main.js` las genera todas
    al arrancar y `layers/cloud.js` sube un buffer por forma a la tarjeta gráfica.
-2. Al cambiar el tamaño, `ui/measure.js` mide cada sección y `engine/frame.js` calcula dónde cabe su
-   figura dentro de la caja `[data-figure]` que coloca el CSS.
+2. Al cambiar el tamaño, `ui/measure.js` mide cada sección: `engine/frame.js` calcula dónde cabe su
+   figura dentro de la caja `[data-figure]` que coloca el CSS, y apunta el borde del texto (derecho en
+   columnas, superior en una columna) y la altura de la barra para la máscara de legibilidad.
 3. En cada fotograma `loop.js` avanza el reloj de la transición, pide a `transition.js` de qué escena
    a cuál va y cuánto de cada cosa (forma, color, texto) y arma un `RenderState`. Si la escena tiene
    `cycle` y `live`, calcula su estado con `steps/cycle.js`, escribe los puntos vivos en un buffer
    reutilizable y avisa a `ui/controls.js` del paso activo.
 4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sea` → `cloud` →
    `foreground` (las cuatro últimas con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
-   su VAO y lee solo los campos de `RenderState` que necesita. `cloud` dibuja la mezcla de poses y,
-   si hay, un segundo pase de puntos vivos con el mismo shader.
+   su VAO y lee solo los campos de `RenderState` que necesita. `sky` dibuja, en este orden, el
+   degradado de tres paradas, las nubes (si `clouds` > 0), el límite de brillo bajo la máscara del
+   texto y de la barra, el sol (fuera de la máscara con disco, halo y rayos; dentro, un resplandor
+   suave al 50 % sin disco duro) y la viñeta con dithering fijo; `sky-arc.js` coloca el sol y la
+   máscara usa el borde que midió `measure.js`. `sea` solo se atenúa en vertical dentro de esa
+   máscara. `cloud` dibuja la mezcla de poses y, si hay, un segundo pase de puntos vivos con el
+   mismo shader.
 5. `ui/pointer.js` escucha `pointermove`, `pointerdown`, las sueltas y `blur`. Suaviza con `dt` el
    parallax y el empuje; si no hay puntero (o el ratón lleva 1,5 s quieto) vuelve a un balanceo
    automático lento.
@@ -176,15 +186,21 @@ El CSS, no el JavaScript. Cada escena tiene dos cajas: el texto y un hueco vací
 Para cambiar la composición solo se toca el CSS. Las escenas con pasos usan `styles/scene-steps.css`
 para las tarjetas y el modo de una tarjeta en móvil o apaisado bajo. Al final de `scenes.css` hay dos
 bloques que compactan el texto cuando hay poca altura (móvil apaisado, escritorio bajo y 320×568).
-No hay sombras ni velos bajo el texto.
+El texto lleva la sombra suave de la demo (`text-shadow`) y el cielo se oscurece bajo él: la máscara
+parte del borde medido del texto (o de la barra) y, dentro, `legibility.js` limita la luminancia del
+cielo a la máxima que deja leer `--ink`, `--ink-muted`, el acento de la escena y las tarjetas de
+`relay` al 75 % con contraste ≥ 3 (decisión 016). Con poco movimiento, sin pasos o con una sección desplazable la
+máscara cubre todo el cielo; el borde y la luminancia se mezclan entre escenas con `skyMix`.
 
 ## Contrato de una escena
 ```js
 export default {
   id: 'relay',                              // misma clave que en es.json
   sky: {
-    top: '#…', bottom: '#…', accent: '#…',
+    top: '#…', mid: '#…', bottom: '#…', accent: '#…',
     glow: ['#…', '#…', '#…'],               // 3 colores: portátil, mar y primer plano
+    sun: { x: 0.66, power: 1, color: '#…' }, // avance en el arco, brillo y color
+    clouds: 0.4, stars: 0,                  // 0..1: nubes de día y estrellas de noche
   },
   poses: [plan, critique, write, review],   // una o varias formas seguidas
   // opcionales para animación continua:
@@ -197,11 +213,17 @@ export default {
   (±0,85 × ±0,68 en `laptop`, `summary`, `request`, `rules` y `care`). `relay` llega a x ±1,02 e y ±0,93 para que los logos se lean;
   la perspectiva encoge la figura al 81 % en pantalla.
 - Los puntos van **barajados** con la semilla: dibujar solo los primeros N sigue mostrando la figura.
-- `sky.glow` es una tupla de tres colores hexadecimales en ese orden. El cielo usa `top`,
-  `bottom` y `accent`; `cloud`, `sea` y `foreground` reciben los tres `glow` ya convertidos a RGB
-  (`toPalette` en `main.js`).
-- `sky.sparkle` (opcional, 0..1): estrellas teñidas con los dos primeros `glow` y horizonte cálido
-  con `accent`. Lo usa la mañana.
+- `sky.glow` es una tupla de tres colores hexadecimales en ese orden. `cloud`, `sea` y `foreground`
+  reciben los tres `glow` ya convertidos a RGB (`toPalette` en `main.js`).
+- `sky.top`, `mid` y `bottom` son las tres paradas del degradado; `accent` tiñe las nubes y es el
+  color del momento. `sky.sun.x` avanza en el arco único de `sky-arc.js`; `clouds` y `stars` (0..1)
+  encienden nubes y la capa `stars`. `toPalette` convierte todo a RGB; entre escenas se mezclan
+  colores, `sun.x`, `sunPower`, `clouds` y `stars` con el mismo `skyMix` y la posición del sol se
+  calcula después.
+- La máscara de legibilidad no es un dato de la escena: `measure.js` mide el borde del texto y la
+  barra, y `legibility.js` calcula `maxLum` a partir de los colores de texto (`--ink`,
+  `--ink-muted`, `accent` y, con `cycle`, las tarjetas al 75 %). El respaldo CSS de `Base.astro`
+  pasa `top`, `mid`, `bottom` y el acento por la misma función al compilar.
 - `cycle` y `live` son opcionales: `laptop`, `summary`, `request`, `rules` y `care` no los definen y no cambian.
 
 **Añadir una escena:** crear `scenes/<id>.js`, importarla en `scenes/index.js` (su id debe estar en `slots`) y
@@ -212,7 +234,7 @@ compilación falla.
 | Situación | Qué pasa |
 |---|---|
 | Sin JS | Todo el texto visible (también los pasos); fondo de CSS; sin clase `has-canvas` |
-| Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS. Si se pierde el contexto, se quita `has-canvas` y se sigue en el degradado hasta recargar |
+| Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS de tres paradas limitado por `legibility.js`. Si se pierde el contexto, se quita `has-canvas` y se sigue en el degradado hasta recargar |
 | `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente); en `relay`, todo encendido y sin pausa |
 | Móvil (ancho < 768 o alto < 500, `isSmallView`) | Menos puntos y logos más densos. Aparte: mar con 96 columnas si es vertical y barra en puntos si es estrecho |
 

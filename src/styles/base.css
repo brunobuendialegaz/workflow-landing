@@ -11,10 +11,10 @@ html {
   background-image:
     radial-gradient(
       ellipse 120% 45% at 50% 100%,
-      color-mix(in srgb, var(--sky-accent) 20%, transparent),
+      color-mix(in srgb, var(--sky-glow) 25%, transparent),
       transparent
     ),
-    linear-gradient(to top, var(--sky-bottom), var(--sky-top) 70%);
+    linear-gradient(to top, var(--sky-bottom), var(--sky-mid) 52%, var(--sky-top));
 }
 
 body {

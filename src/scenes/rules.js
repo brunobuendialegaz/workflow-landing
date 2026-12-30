@@ -119,10 +119,9 @@ export function pose(count, seed) {
 const rules = {
   id: /** @type {const} */ ('rules'),
   sky: {
-    top: '#6a3d62',
-    bottom: '#4a2630',
-    accent: '#ffbd80',
+    top: '#3d2766', mid: '#93456f', bottom: '#b4572f', accent: '#ffbd80',
     glow: /** @type {readonly [string, string, string]} */ (['#ffb066', '#ffe2c4', '#ff8a6a']),
+    sun: { x: 0.93, power: 0.5, color: '#ffa85c' }, clouds: 0.45, stars: 0,
   },
   poses: [pose],
 };

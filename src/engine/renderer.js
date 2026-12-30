@@ -24,6 +24,10 @@ import { createForeground } from './layers/foreground.js';
  * @property {number} mix         Avance lineal de poseA a poseB (0..1)
  * @property {number} seed        Número de paso: varía el dibujo de cada transición
  * @property {import('./palette.js').PaletteRgb} palette  Colores de la escena activa en RGB
+ * @property {boolean} narrow      Diseño en una columna (estrecho o vertical)
+ * @property {number} edge         Borde de la máscara del texto (0..1; 1 = todo)
+ * @property {number} bar          Altura de la barra de franjas en 0..1
+ * @property {number} maxLum       Luminancia máxima del cielo bajo el texto
  * @property {Float32Array | null} livePoints  Puntos vivos del fotograma (o null)
  * @property {number} liveCount  Cuántos puntos vivos escribir
  * @property {number} liveAlpha  Opacidad de los puntos vivos (0..1)

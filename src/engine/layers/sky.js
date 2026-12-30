@@ -1,12 +1,13 @@
 import vertSrc from '../shaders/sky.vert.glsl?raw';
 import fragSrc from '../shaders/sky.frag.glsl?raw';
 import { createProgram } from '../gl.js';
+import { sunAt } from '../sky-arc.js';
 
 /** @typedef {import('../renderer.js').Layer} Layer */
 /** @typedef {import('../renderer.js').RenderState} RenderState */
 
 /**
- * Dibuja el fondo con un triángulo que cubre toda la pantalla.
+ * Dibuja el fondo: degradado, nubes, límite de brillo, sol y viñeta.
  * @param {WebGL2RenderingContext} gl
  * @returns {Layer}
  */
@@ -16,25 +17,42 @@ export function createSky(gl) {
   if (!vao) throw new Error('No se pudo crear el VAO del cielo');
   const u = {
     top: gl.getUniformLocation(program, 'uTop'),
+    mid: gl.getUniformLocation(program, 'uMid'),
     bottom: gl.getUniformLocation(program, 'uBottom'),
     accent: gl.getUniformLocation(program, 'uAccent'),
+    sunCol: gl.getUniformLocation(program, 'uSunCol'),
+    sun: gl.getUniformLocation(program, 'uSun'),
+    aspect: gl.getUniformLocation(program, 'uAspect'),
     time: gl.getUniformLocation(program, 'uTime'),
-    motion: gl.getUniformLocation(program, 'uMotion'),
-    dawn: gl.getUniformLocation(program, 'uDawn'),
+    sunPower: gl.getUniformLocation(program, 'uSunPower'),
+    clouds: gl.getUniformLocation(program, 'uClouds'),
+    narrow: gl.getUniformLocation(program, 'uNarrow'),
+    edge: gl.getUniformLocation(program, 'uEdge'),
+    bar: gl.getUniformLocation(program, 'uBar'),
+    maxLum: gl.getUniformLocation(program, 'uMaxLum'),
   };
 
   return {
     /** @param {RenderState} state */
-    draw({ palette, time, motion }) {
+    draw({ palette, time, aspect, narrow, edge, bar, maxLum }) {
+      const [sx, sy] = sunAt(palette.sunX, narrow);
       gl.disable(gl.BLEND);
       gl.useProgram(program);
       gl.bindVertexArray(vao);
       gl.uniform3f(u.top, palette.top[0], palette.top[1], palette.top[2]);
+      gl.uniform3f(u.mid, palette.mid[0], palette.mid[1], palette.mid[2]);
       gl.uniform3f(u.bottom, palette.bottom[0], palette.bottom[1], palette.bottom[2]);
       gl.uniform3f(u.accent, palette.accent[0], palette.accent[1], palette.accent[2]);
+      gl.uniform3f(u.sunCol, palette.sunColor[0], palette.sunColor[1], palette.sunColor[2]);
+      gl.uniform2f(u.sun, sx, sy);
+      gl.uniform1f(u.aspect, aspect);
       gl.uniform1f(u.time, time);
-      gl.uniform1f(u.motion, motion);
-      gl.uniform1f(u.dawn, palette.sparkle);
+      gl.uniform1f(u.sunPower, palette.sunPower);
+      gl.uniform1f(u.clouds, palette.clouds);
+      gl.uniform1f(u.narrow, narrow ? 1 : 0);
+      gl.uniform1f(u.edge, edge);
+      gl.uniform1f(u.bar, bar);
+      gl.uniform1f(u.maxLum, maxLum);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
     },

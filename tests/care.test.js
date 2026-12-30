@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import care, { pose, starGap, clipLine } from '../src/scenes/care.js';
 import { STARS, LINES } from '../src/scenes/care-stars.js';
 import { hexToRgb } from '../src/engine/palette.js';
+import { contrastRatio, limitColor, maxSkyLum, CONTRAST } from '../src/engine/legibility.js';
 
 const CASES = [
   [5000, 3],
@@ -94,47 +95,37 @@ describe('figura de la constelación', () => {
     expect(care.cycle).toBeUndefined();
     expect(care.live).toBeUndefined();
     expect(care.sky.sparkle).toBeUndefined();
+    expect(care.sky.stars).toBe(1);
   });
 });
 
 describe('cielo y contraste de care', () => {
-  /** Color del cielo en un punto (0..1), como sky.frag.glsl. */
+  const INK = hexToRgb('#f2efe9');
+  const MUTED = hexToRgb('#d6d2cb');
+  const ACCENT = hexToRgb(care.sky.accent);
+  const maxLum = maxSkyLum([INK, MUTED, ACCENT], Boolean(care.cycle));
+
+  /** Color del degradado del cielo (sin nubes ni sol) en un punto (u, v). */
   function skyColor(u, v) {
     const top = hexToRgb(care.sky.top);
+    const mid = hexToRgb(care.sky.mid);
     const bottom = hexToRgb(care.sky.bottom);
-    const accent = hexToRgb(care.sky.accent);
     const s = (a, b, x) => {
       const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
       return t * t * (3 - 2 * t);
     };
-    const t = s(0, 1, Math.pow(v, 0.85));
-    const color = top.map((c, i) => bottom[i] + (c - bottom[i]) * t);
-    const sparkle = care.sky.sparkle ?? 0;
-    const haze = Math.exp(-((u - 0.5) ** 2 + ((v - 0.06) * 2.2) ** 2) * 3.5) * (0.16 + 0.26 * sparkle);
-    const mixed = color.map((c, i) => c + (accent[i] - c) * haze);
-    const vig = s(0.35, 0.95, Math.hypot(u - 0.5, v - 0.5) * 1.25);
-    return mixed.map((c) => c * (1 - vig * 0.1));
-  }
-  /** @param {number[]} a @param {number[]} b */
-  function contrast(a, b) {
-    const lum = (c) => {
-      const l = c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
-    };
-    const la = lum(a);
-    const lb = lum(b);
-    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    const upper = mid.map((c, i) => c + (top[i] - c) * s(0.45, 1, v));
+    return bottom.map((c, i) => c + (upper[i] - c) * s(-0.05, 0.55, v));
   }
 
-  it('el texto y el acento se leen en todo el cielo', () => {
-    for (const fg of [hexToRgb('#d6d2cb'), hexToRgb(care.sky.accent)]) {
-      let worst = Infinity;
-      for (let v = 0; v <= 1.001; v += 0.02) {
-        for (let u = 0; u <= 1.001; u += 0.02) {
-          worst = Math.min(worst, contrast(skyColor(u, v), fg));
+  it('el límite del cielo deja leer el texto y el acento', () => {
+    for (let v = 0; v <= 1.001; v += 0.02) {
+      for (let u = 0; u <= 1.001; u += 0.02) {
+        const bg = limitColor(skyColor(u, v), maxLum);
+        for (const fg of [INK, MUTED, ACCENT]) {
+          expect(contrastRatio(bg, fg)).toBeGreaterThanOrEqual(CONTRAST);
         }
       }
-      expect(worst).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

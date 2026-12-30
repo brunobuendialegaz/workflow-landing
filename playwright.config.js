@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: 'tests',
   // Solo *.spec.js: los *.test.js quedan para Vitest (tarea 03).
   testMatch: '**/*.spec.js',
+  // WebGL2 por software ocupa mucha CPU: dos navegadores a la vez evitan tiempos agotados.
+  workers: 2,
   forbidOnly: !!process.env.CI,
   webServer: {
     // --ignore-lock evita que Astro, si lo lanza un agente, mande el servidor a segundo plano

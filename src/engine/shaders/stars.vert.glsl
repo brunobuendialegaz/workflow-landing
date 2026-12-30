@@ -4,7 +4,7 @@ uniform float uDpr;
 uniform vec2 uParallax;
 uniform vec3 uGlow0;
 uniform vec3 uGlow1;
-uniform float uSparkle;
+uniform float uStars;
 
 out vec4 vColor;
 out float vSoft;
@@ -17,10 +17,10 @@ void main() {
   float tw = 0.5 + 0.5 * sin(uTime * (0.6 + h(id + 2.0) * 2.4) + h(id + 3.0) * 6.28);
   float sparkle = smoothstep(0.45, 1.0, h(id + 6.0));
   vec3 tint = h(id + 5.0) < 0.55 ? uGlow0 : uGlow1;
-  vec3 color = mix(vec3(0.85, 0.88, 1.0), tint, uSparkle * (0.55 + 0.45 * sparkle));
+  vec3 color = mix(vec3(0.85, 0.88, 1.0), tint, uStars * (0.55 + 0.45 * sparkle));
   gl_Position = vec4(p, 0.0, 1.0);
-  gl_PointSize = (1.0 + h(id + 4.0) * 2.4) * uDpr * (1.0 + uSparkle * sparkle * 2.2);
-  float alpha = tw * tw * 0.6 * smoothstep(-0.35, 0.3, p.y) * (1.0 + uSparkle * sparkle * 1.6);
+  gl_PointSize = (1.0 + h(id + 4.0) * 2.4) * uDpr * (1.0 + uStars * sparkle * 2.2);
+  float alpha = tw * tw * 0.6 * smoothstep(-0.35, 0.3, p.y) * (1.0 + uStars * sparkle * 1.6) * uStars;
   vColor = vec4(color, alpha);
   vSoft = 0.0;
 }

@@ -3,6 +3,7 @@ import { cycleState } from '../src/steps/cycle.js';
 import relay, { figure, pose } from '../src/scenes/relay.js';
 import { LOGOS } from '../src/scenes/relay-logos.js';
 import { hexToRgb } from '../src/engine/palette.js';
+import { contrastRatio, limitColor, maxSkyLum, CONTRAST } from '../src/engine/legibility.js';
 
 const CYCLE = relay.cycle;
 const BUFFER = new Float32Array(2048 * 4);
@@ -146,45 +147,38 @@ describe('relay.live', () => {
 });
 
 describe('cielo y encaje', () => {
-  /** Color del cielo en un punto (0..1), como sky.frag.glsl. */
+  const INK = hexToRgb('#f2efe9');
+  const MUTED = hexToRgb('#d6d2cb');
+  const ACCENT = hexToRgb(relay.sky.accent);
+  const maxLum = maxSkyLum([INK, MUTED, ACCENT], Boolean(relay.cycle));
+
+  /** Color del degradado del cielo (sin nubes ni sol) en un punto (u, v). */
   function skyColor(u, v) {
     const top = hexToRgb(relay.sky.top);
+    const mid = hexToRgb(relay.sky.mid);
     const bottom = hexToRgb(relay.sky.bottom);
-    const accent = hexToRgb(relay.sky.accent);
     const s = (a, b, x) => {
       const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
       return t * t * (3 - 2 * t);
     };
-    const t = s(0, 1, Math.pow(v, 0.85));
-    const color = top.map((c, i) => bottom[i] + (c - bottom[i]) * t);
-    const haze = Math.exp(-((u - 0.5) ** 2 + ((v - 0.06) * 2.2) ** 2) * 3.5) * 0.16;
-    const mixed = color.map((c, i) => c + (accent[i] - c) * haze);
-    const vig = s(0.35, 0.95, Math.hypot(u - 0.5, v - 0.5) * 1.25);
-    return mixed.map((c) => c * (1 - vig * 0.1));
-  }
-  /** @param {number[]} a @param {number[]} b */
-  function contrast(a, b) {
-    const lum = (c) => {
-      const l = c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
-    };
-    const la = lum(a);
-    const lb = lum(b);
-    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    const upper = mid.map((c, i) => c + (top[i] - c) * s(0.45, 1, v));
+    return bottom.map((c, i) => c + (upper[i] - c) * s(-0.05, 0.55, v));
   }
 
-  it('el cielo de mediodía es más claro arriba que la mañana y deja leer el texto', () => {
+  it('el cielo de mediodía es más claro arriba que la mañana y el límite deja leer el texto', () => {
     expect(relay.sky.glow).toEqual(['#fff18a', '#c8f0ff', '#7ce2f5']);
     const topRelay = hexToRgb(relay.sky.top).reduce((a, b) => a + b, 0);
     const topSummary = hexToRgb('#193f75').reduce((a, b) => a + b, 0);
     expect(topRelay).toBeGreaterThan(topSummary);
-    const muted = hexToRgb('#d6d2cb');
-    let worst = Infinity;
     for (let v = 0; v <= 1.001; v += 0.02) {
       for (let u = 0; u <= 1.001; u += 0.02) {
-        worst = Math.min(worst, contrast(skyColor(u, v), muted));
+        const bg = limitColor(skyColor(u, v), maxLum);
+        for (const fg of [INK, MUTED, ACCENT]) {
+          expect(contrastRatio(bg, fg)).toBeGreaterThanOrEqual(CONTRAST);
+        }
+        const card = bg.map((c, i) => c + (INK[i] - c) * 0.75);
+        expect(contrastRatio(card, bg)).toBeGreaterThanOrEqual(CONTRAST);
       }
     }
-    expect(worst).toBeGreaterThanOrEqual(4.5);
   });
 });

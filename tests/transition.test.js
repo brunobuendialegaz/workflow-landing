@@ -126,17 +126,14 @@ describe('createStepper', () => {
 
 describe('mixPalette', () => {
   const a = toPalette({
-    top: '#000000',
-    bottom: '#000000',
-    accent: '#000000',
+    top: '#000000', mid: '#000000', bottom: '#000000', accent: '#000000',
     glow: ['#000000', '#000000', '#000000'],
+    sun: { x: 0, power: 0, color: '#000000' }, clouds: 0, stars: 0,
   });
   const b = toPalette({
-    top: '#ffffff',
-    bottom: '#808080',
-    accent: '#ffffff',
+    top: '#ffffff', mid: '#808080', bottom: '#808080', accent: '#ffffff',
     glow: ['#ffffff', '#ffffff', '#ffffff'],
-    sparkle: 1,
+    sun: { x: 1, power: 1, color: '#ffffff' }, clouds: 1, stars: 1,
   });
 
   it('en los extremos devuelve la paleta original', () => {
@@ -146,18 +143,25 @@ describe('mixPalette', () => {
     expect(mixPalette(a, b, 2)).toBe(b);
   });
 
-  it('interpola colores, glow y sparkle', () => {
+  it('interpola colores, glow, sol, nubes y estrellas', () => {
     const mid = mixPalette(a, b, 0.5);
     expect(mid.top[0]).toBeCloseTo(0.5);
+    expect(mid.mid[0]).toBeCloseTo(0.5 * (128 / 255));
     expect(mid.bottom[0]).toBeCloseTo(0.5 * (128 / 255));
     expect(mid.accent[0]).toBeCloseTo(0.5);
     expect(mid.glow[2][0]).toBeCloseTo(0.5);
-    expect(mid.sparkle).toBeCloseTo(0.5);
+    expect(mid.sunX).toBeCloseTo(0.5);
+    expect(mid.sunPower).toBeCloseTo(0.5);
+    expect(mid.sunColor[0]).toBeCloseTo(0.5);
+    expect(mid.clouds).toBeCloseTo(0.5);
+    expect(mid.stars).toBeCloseTo(0.5);
   });
 
-  it('toPalette usa sparkle 0 si la escena no lo define', () => {
-    expect(a.sparkle).toBe(0);
-    expect(b.sparkle).toBe(1);
+  it('toPalette convierte todos los datos del cielo', () => {
+    expect(a.clouds).toBe(0);
+    expect(b.clouds).toBe(1);
+    expect(b.sunX).toBe(1);
+    expect(b.stars).toBe(1);
   });
 });
 

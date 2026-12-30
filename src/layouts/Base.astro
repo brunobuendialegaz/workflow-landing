@@ -3,15 +3,28 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import Brand from '../components/Brand.astro';
 import copy from '../content/es.json';
+import { maxSkyLum, limitColor } from '../engine/legibility.js';
+import { hexToRgb, rgbToHex } from '../engine/palette.js';
 
 interface Props {
   title: string;
   description: string;
-  sky: { top: string; bottom: string; accent: string };
+  sky: { top: string; mid: string; bottom: string; accent: string };
 }
 
 const { title, description, sky } = Astro.props;
-const skyVars = `--sky-top:${sky.top};--sky-bottom:${sky.bottom};--sky-accent:${sky.accent}`;
+// Mismos valores que tokens.css: el fondo CSS también cumple el contraste del texto.
+const ink = hexToRgb('#f2efe9');
+const muted = hexToRgb('#d6d2cb');
+const maxLum = maxSkyLum([ink, muted, hexToRgb(sky.accent)], false);
+const dim = (hex: string) => rgbToHex(limitColor(hexToRgb(hex), maxLum));
+const skyVars = [
+  `--sky-top:${dim(sky.top)}`,
+  `--sky-mid:${dim(sky.mid)}`,
+  `--sky-bottom:${dim(sky.bottom)}`,
+  `--sky-glow:${dim(sky.accent)}`,
+  `--sky-accent:${sky.accent}`,
+].join(';');
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 // Quien genera la miniatura al compartir pide una dirección completa.
 const absolute = (path: string) => new URL(path, Astro.site).href;

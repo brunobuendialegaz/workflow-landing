@@ -189,12 +189,12 @@ export function pose(count, seed) {
 const relay = {
   id: /** @type {const} */ ('relay'),
   sky: {
-    top: '#1d5c9e', bottom: '#0e4068', accent: '#fff18a',
+    top: '#1561ac', mid: '#2c86c8', bottom: '#3a9284', accent: '#ffe6a0',
     glow: /** @type {readonly [string, string, string]} */ (['#fff18a', '#c8f0ff', '#7ce2f5']),
+    sun: { x: 0.66, power: 1, color: '#ffe6a0' }, clouds: 0.4, stars: 0,
   },
   poses: [pose],
   cycle: { ids: figure.nodes.map((node) => node.id), stepDuration: 3, restDuration: 2 },
   live: createLight(figure),
 };
-
 export default relay;

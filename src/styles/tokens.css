@@ -2,7 +2,9 @@
   --ink: #f2efe9;
   --ink-muted: #d6d2cb;
   --sky-top: #0b1222;
-  --sky-bottom: #2d324c;
+  --sky-mid: #1c2339;
+  --sky-bottom: #4a3f55;
+  --sky-glow: #6b5148;
   --sky-accent: #e8a87c;
   --font-sans: system-ui, sans-serif;
   --margin-x: clamp(1.25rem, 6vw, 5.5rem);

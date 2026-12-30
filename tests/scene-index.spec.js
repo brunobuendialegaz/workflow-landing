@@ -42,13 +42,13 @@ async function expectMarkAt(page, id) {
   expect(delta?.height).toBeLessThan(1.5);
 }
 
-test('la barra tiene seis franjas, cuatro enlaces y dos apagadas', async ({ page }) => {
+test('la barra tiene seis franjas, cinco enlaces y una apagada', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./?debug=1');
   const nav = page.locator('[data-scene-index]');
   await expect(nav.locator('.index-item')).toHaveCount(6);
-  await expect(nav.locator('.index-link')).toHaveCount(4);
-  await expect(nav.locator('.index-empty')).toHaveCount(2);
+  await expect(nav.locator('.index-link')).toHaveCount(5);
+  await expect(nav.locator('.index-empty')).toHaveCount(1);
   await expect(nav.locator('.index-label')).toHaveText([
     'Alba', 'Mañana', 'Media mañana', 'Mediodía', 'Tarde', 'Noche',
   ]);
@@ -104,6 +104,7 @@ test('la escena inactiva queda inert y su «Más información» no recibe foco',
   await expect(page.locator('#summary')).toHaveJSProperty('inert', true);
   await expect(page.locator('#request')).toHaveJSProperty('inert', true);
   await expect(page.locator('#relay')).toHaveJSProperty('inert', true);
+  await expect(page.locator('#rules')).toHaveJSProperty('inert', true);
   await expect(page.locator('#laptop')).toHaveJSProperty('inert', false);
   const focused = await page.evaluate(() => {
     const link = document.querySelector('#summary .scene-more');
@@ -192,8 +193,10 @@ test('?nowebgl=1: el scroll mueve aria-current', async ({ page }) => {
   await expect(laptop).toHaveAttribute('aria-current', 'location');
   await page.evaluate(() => window.scrollTo(0, document.querySelector('#summary').offsetTop));
   await expect(summary).toHaveAttribute('aria-current', 'location');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#relay').offsetTop));
   await expect(relay).toHaveAttribute('aria-current', 'location');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('.index-link[href="#rules"]')).toHaveAttribute('aria-current', 'location');
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(laptop).toHaveAttribute('aria-current', 'location');
   expect(errors).toEqual([]);
@@ -210,8 +213,10 @@ test('con reduced motion el scroll mueve aria-current', async ({ page }) => {
   await expect(laptop).toHaveAttribute('aria-current', 'location');
   await page.evaluate(() => window.scrollTo(0, document.querySelector('#summary').offsetTop));
   await expect(summary).toHaveAttribute('aria-current', 'location');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#relay').offsetTop));
   await expect(relay).toHaveAttribute('aria-current', 'location');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('.index-link[href="#rules"]')).toHaveAttribute('aria-current', 'location');
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(laptop).toHaveAttribute('aria-current', 'location');
   expect(errors).toEqual([]);

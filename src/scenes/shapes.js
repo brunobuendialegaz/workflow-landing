@@ -122,13 +122,14 @@ export function writeRectFrame(out, offset, count, p00, p10, p11, p01, jitter, t
   return offset;
 }
 
-/** Anillo elíptico en el plano que forman dos ejes base.
+/** Arco de elipse en el plano que forman dos ejes base, del ángulo `from` a `to`.
  * @param {Float32Array} out @param {number} offset @param {number} count
  * @param {Vec3} center @param {Vec3} axisU @param {Vec3} axisV
+ * @param {number} from @param {number} to
  * @param {number} jitter @param {Range} tone @param {() => number} rng @returns {number} */
-export function writeRing(out, offset, count, center, axisU, axisV, jitter, tone, rng) {
+export function writeArc(out, offset, count, center, axisU, axisV, from, to, jitter, tone, rng) {
   for (let i = 0; i < count; i++) {
-    const angle = rng() * TAU;
+    const angle = from + rng() * (to - from);
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     /** @type {Vec3} */
@@ -140,6 +141,14 @@ export function writeRing(out, offset, count, center, axisU, axisV, jitter, tone
     offset = writePoint(out, offset, point, jitter, tone, rng);
   }
   return offset;
+}
+
+/** Anillo elíptico completo (arco de 0 a 2π).
+ * @param {Float32Array} out @param {number} offset @param {number} count
+ * @param {Vec3} center @param {Vec3} axisU @param {Vec3} axisV
+ * @param {number} jitter @param {Range} tone @param {() => number} rng @returns {number} */
+export function writeRing(out, offset, count, center, axisU, axisV, jitter, tone, rng) {
+  return writeArc(out, offset, count, center, axisU, axisV, 0, TAU, jitter, tone, rng);
 }
 
 /** Nube elipsoidal suave centrada en `center`.

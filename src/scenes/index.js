@@ -2,6 +2,7 @@ import laptop from './laptop.js';
 import summary from './summary.js';
 import request from './request.js';
 import relay from './relay.js';
+import rules from './rules.js';
 
 /**
  * Colores del cielo de una escena, en hexadecimal.
@@ -61,5 +62,5 @@ export const slots = ['laptop', 'summary', 'request', 'relay', 'rules', 'care'];
 
 // Única lista de escenas; el orden lo marca slots.
 /** @type {Scene[]} */
-const list = [laptop, summary, request, relay];
+const list = [laptop, summary, request, relay, rules];
 export const scenes = list.sort((a, b) => slots.indexOf(a.id) - slots.indexOf(b.id));

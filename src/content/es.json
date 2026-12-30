@@ -39,5 +39,9 @@
       { "id": "writer", "title": "Escribir", "body": "Convierte el plan corregido en código." },
       { "id": "reviewer", "title": "Revisar", "body": "Comprueba el resultado antes de darlo por bueno." }
     ]
+  },
+  "rules": {
+    "title": "Las reglas solo cambian con firma.",
+    "body": "Los agentes comparten las mismas reglas y un cambio solo entra si va firmado. Lo que viene de terceros, fijado a una versión y escaneado."
   }
 }

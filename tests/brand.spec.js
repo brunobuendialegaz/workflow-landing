@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const PAGES = ['#laptop', '#summary', '#request', '#relay', 'laptop/', 'summary/', 'request/', 'relay/'];
+const PAGES = ['#laptop', '#summary', '#request', '#relay', '#rules', 'laptop/', 'summary/', 'request/', 'relay/', 'rules/'];
 const SIZES = [
   { width: 1280, height: 720 },
   { width: 960, height: 540 },

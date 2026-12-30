@@ -60,14 +60,16 @@ test('móvil y apaisado: las seis escenas caben, no se solapan y los botones que
           return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
         };
         const section = document.querySelector(`#${sceneId}`);
-        const linkEl = section.querySelector('.scene-link');
         return {
           figure: rect(section.querySelector('[data-figure]')),
           text: rect(section.querySelector('.scene-text')),
           actions: rect(section.querySelector('.scene-actions')),
           more: rect(section.querySelector('.scene-more')),
           pause: rect(section.querySelector('[data-cycle-pause]')),
-          link: linkEl ? rect(linkEl) : null,
+          brand: rect(document.querySelector('.brand')),
+          brandHome: rect(document.querySelector('.brand-home')),
+          brandGithub: rect(document.querySelector('.brand-github')),
+          oldLinks: document.querySelectorAll('.scene-link').length,
           bar: rect(document.querySelector('[data-scene-index]')),
           scroll: {
             w: section.scrollWidth,
@@ -85,11 +87,13 @@ test('móvil y apaisado: las seis escenas caben, no se solapan y los botones que
       expect(info.more.height, `alto de Más información ${label}`).toBeGreaterThanOrEqual(43.5);
       expect(info.pause.width, `ancho de pausa ${label}`).toBeGreaterThanOrEqual(43.5);
       expect(info.pause.height, `alto de pausa ${label}`).toBeGreaterThanOrEqual(43.5);
-      if (id === 'care') expect(info.link, `enlace en ${label}`).not.toBeNull();
-      if (info.link) {
-        expect(info.link.height, `alto del enlace ${label}`).toBeGreaterThanOrEqual(43.5);
-        expect(info.link.bottom, `enlace sobre la barra ${label}`).toBeLessThanOrEqual(info.bar.top + 0.5);
-      }
+      expect(info.oldLinks, `botón antiguo en ${label}`).toBe(0);
+      expect(info.brandHome.height, `alto de la marca ${label}`).toBeGreaterThanOrEqual(43.5);
+      expect(info.brandHome.width, `ancho de la marca ${label}`).toBeGreaterThanOrEqual(43.5);
+      expect(info.brandGithub.height, `alto de GitHub ${label}`).toBeGreaterThanOrEqual(43.5);
+      expect(info.brandGithub.width, `ancho de GitHub ${label}`).toBeGreaterThanOrEqual(43.5);
+      expect(overlaps(info.brand, info.text), `marca y texto ${label}`).toBe(false);
+      expect(overlaps(info.brand, info.actions), `marca y acciones ${label}`).toBe(false);
     }
   }
   expect(errors).toEqual([]);

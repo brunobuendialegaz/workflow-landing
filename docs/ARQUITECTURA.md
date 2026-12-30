@@ -2,8 +2,8 @@
 
 > Estado: **las seis escenas (`laptop`, `summary`, `request`, `relay`, `rules`, `care`); un toque lanza
 > la transición y `relay` tiene luz continua con pausa** (tareas 04c y 05); pausa en todas y ajustes de
-> móvil (06); `request` (07), `rules` (08) y `care` con su enlace (09). Lo marcado como (pendiente)
-> aún no existe.
+> móvil (06); `request` (07), `rules` (08) y `care` (09); la marca enlaza al portfolio y GitHub está a su
+> lado, en todas las páginas. Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
@@ -15,9 +15,9 @@ mezcla. El texto ya está en el HTML antes de que corra nada.
 ```text
 src/
   brand/mark.js        dibujo y colores del logo (única copia)
-  content/es.json      textos: `page` (con la marca), `moments` (nombre de cada franja), `ui` y uno por escena (clave = id)
+  content/es.json      textos: `page` (marca y `links`), `moments` (nombre de cada franja), `ui` (como `github`) y uno por escena (clave = id)
   content/steps.js     ordena los pasos de una escena según `cycle.ids` y falla al compilar si no cuadran
-  content/link.js      valida el enlace opcional de una escena (`link`) y falla al compilar si no es https
+  content/link.js      valida `page.links` (portfolio y GitHub) y `ui.github`; falla al compilar si faltan o no son https
   scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene` (con `cycle` y `live`)
   scenes/<id>.js       una escena: cielo, duración y formas (y `cycle` + `live` si tiene animación continua)
   scenes/request.js    el puente: dos puntos y un arco entre ellos, `pose()`
@@ -44,10 +44,10 @@ src/
   ui/stage.js          busca en el DOM el escenario, las secciones y sus figuras
   ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
   ui/controls.js       pasos resaltados (`[data-cycle-steps]`) y botones de pausa (`[data-cycle-pause]`)
-  styles/              tokens, base, scenes, scene-actions (botones), scene-steps (pasos), brand,
-                       index-bar y scene-page
+  styles/              tokens, base, scenes, scene-actions (botones de la portada), scene-steps (pasos),
+                       brand (marca y GitHub), index-bar y scene-page
   layouts/Base.astro   el <html> y <head> comunes, con la marca, los iconos y la miniatura
-  components/Brand.astro       logo y nombre, en SVG en línea
+  components/Brand.astro       dos enlaces en SVG en línea: logo y nombre al portfolio, e icono de GitHub
   components/SceneIndex.astro  HTML de la barra de franjas
   pages/index.astro    genera la portada al compilar
   pages/[scene].astro  una página «Más información» por escena
@@ -60,7 +60,7 @@ scripts/logos.js       `npm run logos`: genera scenes/relay-logos.js desde scrip
 scripts/logos/         SVG de los logos (nota de atribución en NOTICE.md)
 scripts/skills.sh      skills de los agentes (no forma parte de la web)
 tests/
-  brand.spec.js        la marca sale en todas las páginas sin tapar nada, y los iconos existen
+  brand.spec.js        la marca y GitHub salen en todas las páginas sin tapar nada (elementFromPoint), foco y iconos
   landing.spec.js      pruebas de la página (Playwright)
   scene-index.spec.js  pruebas de la barra y de las páginas
   transition.test.js   pruebas de steps/ (Vitest)
@@ -68,7 +68,8 @@ tests/
   relay.test.js        figura, luz viva, logos, cielo y encaje (Vitest)
   request.test.js      figura del puente: total, determinismo, NaN y límites (Vitest)
   rules.test.js        figura del candado, `writeArc` y contraste del cielo (Vitest)
-  care.test.js         constelación, contraste del cielo y validación del enlace (Vitest)
+  care.test.js         constelación y contraste del cielo (Vitest)
+  links.test.js        validación de `page.links` y `ui.github` (Vitest)
   relay.spec.js        ciclo, pausa, teclado y preferencias en `relay` (Playwright)
   relay-layout.spec.js encaje, logo legible y contraste en 7 tamaños (Playwright)
   motion.spec.js       pausa, pestaña oculta y poco movimiento (Playwright)
@@ -109,15 +110,14 @@ devuelve un HTML por cada elemento de la lista (decisión [011](decisiones/011-i
 Si una escena tiene `cycle`, `content/steps.js` ordena sus pasos según `cycle.ids` y la compilación
 falla si falta o sobra alguno.
 
-Si el texto de una escena trae `link: { label, href }`, `content/link.js` lo comprueba y las dos
-plantillas pintan un `<a class="scene-link">`: en la portada junto a la pausa y en la página de la
-escena al final (decisión [015](decisiones/015-enlace-en-escena.md)). Hoy solo lo usa `care`.
-
 ## La marca
-`layouts/Base.astro` pone `Brand.astro` en todas las páginas (como un `include` de cabecera). Los
-números que se tocan están al principio de `styles/brand.css`: intensidad, distancia a la esquina y
-`--brand-space`, el hueco que la caja de la figura deja libre arriba (decisión
-[012](decisiones/012-marca.md)). `public/` se copia tal cual al publicar.
+`layouts/Base.astro` pone `Brand.astro` en todas las páginas (como un `include` de cabecera). `Brand.astro`
+pinta los dos enlaces: la marca al portfolio y el icono de GitHub a su lado. Los números que se tocan
+están al principio de `styles/brand.css`: intensidad, distancia a la esquina, `--brand-space` (el hueco
+que la caja de la figura deja libre arriba, decisión [012](decisiones/012-marca.md)) y `--brand-tap`
+(el área pulsable de cada enlace). Las direcciones están en `page.links` y la etiqueta en `ui.github`;
+`content/link.js` las comprueba al compilar (decisión [015](decisiones/015-enlace-en-escena.md)).
+`public/` se copia tal cual al publicar.
 
 ## Flujo de dibujo
 1. Cada escena describe sus formas como funciones que devuelven puntos; `main.js` las genera todas

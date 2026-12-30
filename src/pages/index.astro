@@ -3,7 +3,6 @@ import Base from '../layouts/Base.astro';
 import SceneIndex from '../components/SceneIndex.astro';
 import { scenes, slots } from '../scenes/index.js';
 import { orderedSteps } from '../content/steps.js';
-import { sceneLink } from '../content/link.js';
 import copy from '../content/es.json';
 import '../styles/scenes.css';
 import '../styles/scene-actions.css';
@@ -15,7 +14,6 @@ type SceneText = {
   title?: string;
   body?: string;
   steps?: readonly { id?: string; title?: string; body?: string }[];
-  link?: unknown;
 };
 const texts = copy as unknown as Record<string, SceneText>;
 
@@ -40,7 +38,6 @@ const entries = scenes.map((scene) => ({
   scene,
   text: texts[scene.id],
   steps: orderedSteps(scene, texts[scene.id]),
-  link: sceneLink(scene.id, texts[scene.id]),
 }));
 ---
 
@@ -48,7 +45,7 @@ const entries = scenes.map((scene) => ({
   <div class="stage" data-stage aria-hidden="true"></div>
   <main>
     {
-      entries.map(({ scene, text, steps, link }, index) => (
+      entries.map(({ scene, text, steps }, index) => (
         <section
           class="scene"
           id={scene.id}
@@ -90,9 +87,6 @@ const entries = scenes.map((scene) => ({
                   <path class="icon-play" d="M5 3.2v9.6L12.5 8z" />
                 </svg>
               </button>
-              {link && (
-                <a class="scene-link" href={link.href}>{link.label}</a>
-              )}
             </div>
           </div>
         </section>

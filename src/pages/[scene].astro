@@ -2,11 +2,9 @@
 import Base from '../layouts/Base.astro';
 import { scenes } from '../scenes/index.js';
 import { orderedSteps } from '../content/steps.js';
-import { sceneLink } from '../content/link.js';
 import copy from '../content/es.json';
 import '../styles/scene-page.css';
 import '../styles/scene-steps.css';
-import '../styles/scene-actions.css';
 
 export function getStaticPaths() {
   return scenes.map((scene) => ({ params: { scene: scene.id }, props: { scene } }));
@@ -19,14 +17,12 @@ type SceneText = {
   title?: string;
   body?: string;
   steps?: readonly { id?: string; title?: string; body?: string }[];
-  link?: unknown;
 };
 const text = (copy as unknown as Record<string, SceneText>)[scene.id];
 if (!moment?.trim() || !text?.title?.trim() || !text?.body?.trim()) {
   throw new Error(`Falta texto obligatorio para la escena "${scene.id}" en src/content/es.json.`);
 }
 const steps = orderedSteps(scene, text);
-const link = sceneLink(scene.id, text);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
@@ -46,6 +42,5 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
         ))}
       </ol>
     )}
-    {link && <a class="scene-link" href={link.href}>{link.label}</a>}
   </main>
 </Base>

@@ -15,3 +15,7 @@ cambiar datos. `content/link.js` falla al compilar si el texto está vacío o la
 
 **Qué perdemos.** Una pieza más que validar, hoy para un solo enlace. En móvil los tres controles
 ocupan dos filas.
+
+**Sustituida (30-12-2026).** El enlace al código ya no cierra `care`: va arriba a la derecha, junto a la
+marca, en todas las páginas. Las direcciones están en `page.links` de `es.json` y las escenas ya no
+tienen campo `link`. Así se ve desde cualquier franja y en móvil no ocupa una segunda fila de botones.

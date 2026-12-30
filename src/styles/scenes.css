@@ -175,15 +175,3 @@ html.is-stepped.is-zoomed .scene[data-scrollable] {
     margin-top: 0.5rem;
   }
 }
-
-/* Móvil algo bajo (360×640): con enlace hay una segunda fila de botones y se compacta el texto. */
-@media (max-width: 39.99rem) and (max-height: 42rem) {
-  .scene:has(.scene-link) .scene-body {
-    font-size: 0.95rem;
-    line-height: 1.5;
-  }
-
-  .scene:has(.scene-link) .scene-actions {
-    margin-top: 0.5rem;
-  }
-}

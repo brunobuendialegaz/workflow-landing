@@ -111,12 +111,12 @@ test('la escena inactiva queda inert y su «Más información» no recibe foco',
     const more = document.querySelector('#summary .scene-more');
     if (more instanceof HTMLElement) more.focus();
     const moreFocused = document.activeElement === more;
-    const careLink = document.querySelector('#care .scene-link');
-    if (careLink instanceof HTMLElement) careLink.focus();
+    const careMore = document.querySelector('#care .scene-more');
+    if (careMore instanceof HTMLElement) careMore.focus();
     return {
-      found: Boolean(more && careLink),
+      found: Boolean(more && careMore),
       moreFocused,
-      careFocused: document.activeElement === careLink,
+      careFocused: document.activeElement === careMore,
     };
   });
   expect(focused.found).toBe(true);

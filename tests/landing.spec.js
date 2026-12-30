@@ -381,25 +381,30 @@ test('reduced motion: los cielos de las seis escenas se distinguen', async ({ pa
   expect(errors).toEqual([]);
 });
 
-test('el enlace de care está en portada y en care/ con su href y sin abrir otra pestaña', async ({ page }) => {
+test('la marca y el enlace a GitHub están en portada y en care/, y el botón antiguo no existe', async ({ page }) => {
   const errors = trackErrors(page);
-  const href = 'https://github.com/brunobuendialegaz/workflow-landing';
-  await page.goto('./?debug=1#care');
-  await expectIdle(page);
-  const homeLink = page.locator('#care .scene-link');
-  await expect(homeLink).toBeVisible();
-  await expect(homeLink).toHaveText('Ver el código en GitHub');
-  await expect(homeLink).toHaveAttribute('href', href);
-  await expect(homeLink).not.toHaveAttribute('target');
-  await expect(homeLink).not.toHaveAttribute('rel');
-  await expect(page.locator('.scene-link')).toHaveCount(1);
+  const portfolio = 'https://bruno-buendia-dev-portfolio.vercel.app/';
+  const github = 'https://github.com/brunobuendialegaz/workflow-landing';
 
-  await page.goto('./care/');
-  const pageLink = page.locator('.scene-link');
-  await expect(pageLink).toBeVisible();
-  await expect(pageLink).toHaveText('Ver el código en GitHub');
-  await expect(pageLink).toHaveAttribute('href', href);
-  await expect(pageLink).not.toHaveAttribute('target');
-  await expect(pageLink).not.toHaveAttribute('rel');
+  for (const path of ['./?debug=1#care', './care/']) {
+    await page.goto(path);
+    if (path.includes('debug')) await expectIdle(page);
+    const home = page.locator('.brand-home');
+    await expect(home).toBeVisible();
+    await expect(home).toHaveText('BrunoBDev');
+    await expect(home).toHaveAttribute('href', portfolio);
+    await expect(home).not.toHaveAttribute('target');
+    await expect(home).not.toHaveAttribute('rel');
+
+    const code = page.locator('.brand-github');
+    await expect(code).toBeVisible();
+    await expect(code).toHaveAttribute('href', github);
+    await expect(code).toHaveAttribute('aria-label', 'Ver el código en GitHub');
+    await expect(code).not.toHaveAttribute('target');
+    await expect(code).not.toHaveAttribute('rel');
+
+    await expect(page.locator('.scene-link')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('Ver el código en GitHub');
+  }
   expect(errors).toEqual([]);
 });

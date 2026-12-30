@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import care, { pose, starGap, clipLine } from '../src/scenes/care.js';
 import { STARS, LINES } from '../src/scenes/care-stars.js';
 import { hexToRgb } from '../src/engine/palette.js';
-import { sceneLink } from '../src/content/link.js';
 
 const CASES = [
   [5000, 3],
@@ -136,39 +135,6 @@ describe('cielo y contraste de care', () => {
         }
       }
       expect(worst).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-});
-
-describe('enlace de escena', () => {
-  const href = 'https://github.com/brunobuendialegaz/workflow-landing';
-
-  it('devuelve el enlace válido o null si no hay link', () => {
-    expect(sceneLink('care', { link: { label: 'Ver el código en GitHub', href } })).toEqual({
-      label: 'Ver el código en GitHub',
-      href,
-    });
-    expect(sceneLink('laptop', { title: 'Hola', body: 'Mundo' })).toBeNull();
-  });
-
-  it('falla con link que no es objeto', () => {
-    for (const link of ['https://ejemplo.com', 42, null, []]) {
-      expect(() => sceneLink('care', { link })).toThrow(/link/);
-    }
-  });
-
-  it('falla con label o href que no son cadenas no vacías', () => {
-    for (const label of [undefined, 3, '', '   ']) {
-      expect(() => sceneLink('care', { link: { label, href } })).toThrow(/label/);
-    }
-    for (const badHref of [undefined, 3, '', '   ']) {
-      expect(() => sceneLink('care', { link: { label: 'GitHub', href: badHref } })).toThrow(/href/);
-    }
-  });
-
-  it('falla con URL inválida, sin https o sin dominio', () => {
-    for (const badHref of ['no-es-url', '/relativa', 'https://', 'http://ejemplo.com', 'mailto:a@b.c']) {
-      expect(() => sceneLink('care', { link: { label: 'GitHub', href: badHref } })).toThrow(/href/);
     }
   });
 });

@@ -1,18 +1,19 @@
 # Progreso
 
 ## Estado
-Publicado hasta la 08; la 09 (`care`, última escena), sin publicar.
+Publicado hasta la 09 (`care`, última escena).
 https://brunobuendialegaz.github.io/workflow-landing/
 
 ## Hecho
 - 00–04b: motor WebGL2, `laptop`, `summary`, pasos por tiempo, barra, páginas, pruebas y Pages.
 - 05–06: `relay` (Cisne con logos, luz continua), pausa en todas y ajustes de móvil.
-- 07–09: `request` (puente), `rules` (candado), `care` (constelación y enlace `link`). 53 + 37 pruebas.
+- 07–09: `request` (puente), `rules` (candado), `care` (constelación). Publicado.
+- Marca y GitHub enlazados arriba a la derecha (`page.links`); fuera el enlace de `care`. 54 + 39.
 
 ## Decisiones
 - Astro, WebGL2 a mano, JS con JSDoc, GitHub Pages (`docs/decisiones/`, 001–015).
 - 010: un toque, una transición; índice sin horas; una página por escena. 012: marca «BrunoBDev».
-- 013: `cycle` y `live`. 014: pausa entre escenas. 015: enlace de escena en `es.json`.
+- 013: `cycle` y `live`. 014: pausa entre escenas. 015: enlaces del sitio en `page.links`.
 - Escriben los agentes y cada tarea deja reto; sonido e inglés al final; cristal y color por franja.
 
 ## Pendiente

@@ -1,31 +1,43 @@
 /**
- * Devuelve el enlace de una escena y falla al compilar si falta algún dato o no es seguro.
- * @param {string} sceneId
+ * Devuelve las direcciones de la marca y del código, y falla al compilar si no son https
+ * o si falta la etiqueta de GitHub.
  * @param {unknown} textData
- * @returns {{ label: string, href: string } | null}
+ * @returns {{ portfolio: string, github: string }}
  */
-export function sceneLink(sceneId, textData) {
-  const text = /** @type {{ link?: unknown }} */ (textData ?? {});
-  if (text.link === undefined) return null;
-  const link = text.link;
-  if (typeof link !== 'object' || link === null || Array.isArray(link)) {
-    throw new Error(`El "link" de "${sceneId}" en src/content/es.json debe ser un objeto con label y href.`);
+export function siteLinks(textData) {
+  const data = /** @type {{ page?: { links?: unknown }, ui?: { github?: unknown } }} */ (textData ?? {});
+  const links = data.page?.links;
+  if (typeof links !== 'object' || links === null || Array.isArray(links)) {
+    throw new Error('El "page.links" de src/content/es.json debe ser un objeto con portfolio y github.');
   }
-  const { label, href } = /** @type {{ label?: unknown, href?: unknown }} */ (link);
+  const { portfolio, github } = /** @type {{ portfolio?: unknown, github?: unknown }} */ (links);
+  const label = data.ui?.github;
   if (typeof label !== 'string' || !label.trim()) {
-    throw new Error(`El "link.label" de "${sceneId}" en src/content/es.json debe ser un texto no vacío.`);
+    throw new Error('El "ui.github" de src/content/es.json debe ser un texto no vacío.');
   }
-  if (typeof href !== 'string' || !href.trim()) {
-    throw new Error(`El "link.href" de "${sceneId}" en src/content/es.json debe ser una dirección no vacía.`);
+  return {
+    portfolio: httpsUrl('page.links.portfolio', portfolio),
+    github: httpsUrl('page.links.github', github),
+  };
+}
+
+/**
+ * @param {string} name
+ * @param {unknown} value
+ * @returns {string}
+ */
+function httpsUrl(name, value) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`El "${name}" de src/content/es.json debe ser una dirección no vacía.`);
   }
   let url;
   try {
-    url = new URL(href);
+    url = new URL(value);
   } catch {
-    throw new Error(`El "link.href" de "${sceneId}" no es una URL válida: ${href}.`);
+    throw new Error(`El "${name}" de src/content/es.json no es una URL válida: ${value}.`);
   }
   if (url.protocol !== 'https:' || !url.hostname) {
-    throw new Error(`El "link.href" de "${sceneId}" debe ser una URL https con dominio.`);
+    throw new Error(`El "${name}" de src/content/es.json debe ser una URL https con dominio.`);
   }
-  return { label, href };
+  return value;
 }

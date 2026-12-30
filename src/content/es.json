@@ -1,6 +1,10 @@
 {
   "page": {
     "brand": "BrunoBDev",
+    "links": {
+      "portfolio": "https://bruno-buendia-dev-portfolio.vercel.app/",
+      "github": "https://github.com/brunobuendialegaz/workflow-landing"
+    },
     "title": "Un día con mi asistente de IA",
     "description": "Infraestructura personal de agentes de IA: un ThinkPad siempre encendido y un relevo entre modelos."
   },
@@ -8,7 +12,8 @@
     "indexLabel": "Franjas del día",
     "more": "Más información",
     "back": "Volver",
-    "pause": "Pausar animación"
+    "pause": "Pausar animación",
+    "github": "Ver el código en GitHub"
   },
   "moments": {
     "laptop": "Alba",
@@ -46,10 +51,6 @@
   },
   "care": {
     "title": "La revisión propone. Una persona aprueba.",
-    "body": "El sistema se vigila, guarda copias y apunta sus cambios. Cada mes se revisa, y nada de lo propuesto se aplica sin visto bueno.",
-    "link": {
-      "label": "Ver el código en GitHub",
-      "href": "https://github.com/brunobuendialegaz/workflow-landing"
-    }
+    "body": "El sistema se vigila, guarda copias y apunta sus cambios. Cada mes se revisa, y nada de lo propuesto se aplica sin visto bueno."
   }
 }

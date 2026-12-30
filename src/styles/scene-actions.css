@@ -1,6 +1,5 @@
-/* Acciones de cada escena: «Más información», pausa y el enlace opcional. */
-.scene-more,
-.scene-link {
+/* Acciones de cada escena: «Más información» y pausa. */
+.scene-more {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -17,14 +16,12 @@
   text-decoration: none;
 }
 
-.scene-more:hover,
-.scene-link:hover {
+.scene-more:hover {
   border-color: var(--sky-accent);
   color: var(--sky-accent);
 }
 
-.scene-more:focus-visible,
-.scene-link:focus-visible {
+.scene-more:focus-visible {
   outline: 2px solid var(--sky-accent);
   outline-offset: 2px;
 }
@@ -37,8 +34,7 @@
   margin-top: 1.25rem;
 }
 
-.scene-actions .scene-more,
-.scene-actions .scene-link {
+.scene-actions .scene-more {
   margin-top: 0;
 }
 

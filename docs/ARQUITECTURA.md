@@ -1,8 +1,9 @@
 # Arquitectura
 
-> Estado: **cinco escenas (`laptop`, `summary`, `request`, `relay`, `rules`); un toque lanza la
-> transición y `relay` tiene luz continua con pausa** (tareas 04c y 05); pausa en todas, ajustes de
-> móvil (06), escena `request` (07) y escena `rules` (08). Lo marcado como (pendiente) aún no existe.
+> Estado: **las seis escenas (`laptop`, `summary`, `request`, `relay`, `rules`, `care`); un toque lanza
+> la transición y `relay` tiene luz continua con pausa** (tareas 04c y 05); pausa en todas y ajustes de
+> móvil (06); `request` (07), `rules` (08) y `care` con su enlace (09). Lo marcado como (pendiente)
+> aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
@@ -16,11 +17,14 @@ src/
   brand/mark.js        dibujo y colores del logo (única copia)
   content/es.json      textos: `page` (con la marca), `moments` (nombre de cada franja), `ui` y uno por escena (clave = id)
   content/steps.js     ordena los pasos de una escena según `cycle.ids` y falla al compilar si no cuadran
+  content/link.js      valida el enlace opcional de una escena (`link`) y falla al compilar si no es https
   scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene` (con `cycle` y `live`)
   scenes/<id>.js       una escena: cielo, duración y formas (y `cycle` + `live` si tiene animación continua)
   scenes/request.js    el puente: dos puntos y un arco entre ellos, `pose()`
   scenes/relay.js      datos del Cisne (coordenadas, ruta de cada rol, logos), `pose()` y ciclo de `relay`
   scenes/rules.js      el candado visto de frente: cuerpo, aro, cerradura y halo, `pose()`
+  scenes/care.js       la constelación: cómo se dibujan estrellas y líneas, `pose()` y cielo
+  scenes/care-stars.js   sus datos: listas `STARS` y `LINES`
   scenes/relay-light.js  emisor genérico de luz viva: brillo de nodos, cometa y anillo (puro)
   scenes/relay-logos.js  generado por `scripts/logos.js`: puntos enteros de los 4 logos
   scenes/shapes.js     azar con semilla y figuras reutilizables (línea, plano, anillo, arco, mancha)
@@ -64,6 +68,7 @@ tests/
   relay.test.js        figura, luz viva, logos, cielo y encaje (Vitest)
   request.test.js      figura del puente: total, determinismo, NaN y límites (Vitest)
   rules.test.js        figura del candado, `writeArc` y contraste del cielo (Vitest)
+  care.test.js         constelación, contraste del cielo y validación del enlace (Vitest)
   relay.spec.js        ciclo, pausa, teclado y preferencias en `relay` (Playwright)
   relay-layout.spec.js encaje, logo legible y contraste en 7 tamaños (Playwright)
   motion.spec.js       pausa, pestaña oculta y poco movimiento (Playwright)
@@ -103,6 +108,10 @@ Astro compila `pages/[scene].astro` una vez por escena (`getStaticPaths`): es co
 devuelve un HTML por cada elemento de la lista (decisión [011](decisiones/011-indice-y-paginas.md)).
 Si una escena tiene `cycle`, `content/steps.js` ordena sus pasos según `cycle.ids` y la compilación
 falla si falta o sobra alguno.
+
+Si el texto de una escena trae `link: { label, href }`, `content/link.js` lo comprueba y las dos
+plantillas pintan un `<a class="scene-link">`: en la portada junto a la pausa y en la página de la
+escena al final (decisión [015](decisiones/015-enlace-en-escena.md)). Hoy solo lo usa `care`.
 
 ## La marca
 `layouts/Base.astro` pone `Brand.astro` en todas las páginas (como un `include` de cabecera). Los
@@ -184,7 +193,7 @@ export default {
 // pose(count, seed) → Float32Array(count * 4): x, y, z, tono
 ```
 - Coordenadas de -1 a 1; el motor las adapta a la pantalla. `shapes.js` ofrece `fitPoints`
-  (±0,85 × ±0,68 en `laptop`, `summary`, `request` y `rules`). `relay` llega a x ±1,02 e y ±0,93 para que los logos se lean;
+  (±0,85 × ±0,68 en `laptop`, `summary`, `request`, `rules` y `care`). `relay` llega a x ±1,02 e y ±0,93 para que los logos se lean;
   la perspectiva encoge la figura al 81 % en pantalla.
 - Los puntos van **barajados** con la semilla: dibujar solo los primeros N sigue mostrando la figura.
 - `sky.glow` es una tupla de tres colores hexadecimales en ese orden. El cielo usa `top`,
@@ -192,7 +201,7 @@ export default {
   (`toPalette` en `main.js`).
 - `sky.sparkle` (opcional, 0..1): estrellas teñidas con los dos primeros `glow` y horizonte cálido
   con `accent`. Lo usa la mañana.
-- `cycle` y `live` son opcionales: `laptop`, `summary`, `request` y `rules` no los definen y no cambian.
+- `cycle` y `live` son opcionales: `laptop`, `summary`, `request`, `rules` y `care` no los definen y no cambian.
 
 **Añadir una escena:** crear `scenes/<id>.js`, importarla en `scenes/index.js` (su id debe estar en `slots`) y
 escribir su texto en `es.json`. **Quitarla:** borrar esas tres cosas. Ninguna otra escena cambia. Si falta el texto, la
@@ -216,7 +225,7 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | Resolución | `devicePixelRatio` máximo 1,5 |
 | Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta |
 
-Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 puente, 3 relevo, 4 candado) y la
+Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 puente, 3 relevo, 4 candado, 5 constelación) y la
 pestaña Performance del navegador. `?nowebgl=1` simula el fallo. `npm run icons` regenera los iconos y
 `npm run logos` los puntos de los logos. `npm run check` comprueba tipos y compila; `npm test` prueba
 los pasos, la rueda, el ciclo y la figura con Vitest y después compila y prueba la página con Playwright.

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const SCENES = ['laptop', 'summary', 'request', 'relay', 'rules'];
+const SCENES = ['laptop', 'summary', 'request', 'relay', 'rules', 'care'];
 
 /** @param {import('@playwright/test').Page} page */
 function trackErrors(page) {
@@ -36,7 +36,7 @@ test('puntos: 5000 en móvil y apaisado bajo, 14000 en escritorio', async ({ pag
   expect(errors).toEqual([]);
 });
 
-test('móvil y apaisado: las cinco escenas caben, no se solapan y los botones quedan sobre la barra', async ({
+test('móvil y apaisado: las seis escenas caben, no se solapan y los botones quedan sobre la barra', async ({
   page,
 }) => {
   test.setTimeout(450000);
@@ -60,12 +60,14 @@ test('móvil y apaisado: las cinco escenas caben, no se solapan y los botones qu
           return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
         };
         const section = document.querySelector(`#${sceneId}`);
+        const linkEl = section.querySelector('.scene-link');
         return {
           figure: rect(section.querySelector('[data-figure]')),
           text: rect(section.querySelector('.scene-text')),
           actions: rect(section.querySelector('.scene-actions')),
           more: rect(section.querySelector('.scene-more')),
           pause: rect(section.querySelector('[data-cycle-pause]')),
+          link: linkEl ? rect(linkEl) : null,
           bar: rect(document.querySelector('[data-scene-index]')),
           scroll: {
             w: section.scrollWidth,
@@ -83,6 +85,11 @@ test('móvil y apaisado: las cinco escenas caben, no se solapan y los botones qu
       expect(info.more.height, `alto de Más información ${label}`).toBeGreaterThanOrEqual(43.5);
       expect(info.pause.width, `ancho de pausa ${label}`).toBeGreaterThanOrEqual(43.5);
       expect(info.pause.height, `alto de pausa ${label}`).toBeGreaterThanOrEqual(43.5);
+      if (id === 'care') expect(info.link, `enlace en ${label}`).not.toBeNull();
+      if (info.link) {
+        expect(info.link.height, `alto del enlace ${label}`).toBeGreaterThanOrEqual(43.5);
+        expect(info.link.bottom, `enlace sobre la barra ${label}`).toBeLessThanOrEqual(info.bar.top + 0.5);
+      }
     }
   }
   expect(errors).toEqual([]);

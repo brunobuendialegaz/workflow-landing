@@ -6,6 +6,7 @@ const H2 = 'Un resumen breve antes de empezar.';
 const H_REQUEST = 'El encargo llega desde otro equipo.';
 const H3 = 'Quien critica nunca es quien planificó.';
 const H_RULES = 'Las reglas solo cambian con firma.';
+const H_CARE = 'La revisión propone. Una persona aprueba.';
 const TAB_TITLE = 'Un día con mi asistente de IA';
 
 /** @param {import('@playwright/test').Page} page */
@@ -28,7 +29,13 @@ async function expectIdle(page) {
 async function expectTitlesVisible(page) {
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('h1')).toHaveText(H1);
-  for (const [selector, text] of [['#summary h2', H2], ['#request h2', H_REQUEST], ['#relay h2', H3], ['#rules h2', H_RULES]]) {
+  for (const [selector, text] of [
+    ['#summary h2', H2],
+    ['#request h2', H_REQUEST],
+    ['#relay h2', H3],
+    ['#rules h2', H_RULES],
+    ['#care h2', H_CARE],
+  ]) {
     await page.locator(selector).scrollIntoViewIfNeeded();
     await expect(page.locator(selector)).toBeVisible();
     await expect(page.locator(selector)).toHaveText(text);
@@ -36,7 +43,7 @@ async function expectTitlesVisible(page) {
   const opacities = await page.evaluate(() =>
     [...document.querySelectorAll('[data-scene]')].map((s) => getComputedStyle(s).opacity)
   );
-  expect(opacities).toEqual(['1', '1', '1', '1', '1']);
+  expect(opacities).toEqual(['1', '1', '1', '1', '1', '1']);
 }
 
 /** @param {import('@playwright/test').Page} page @param {{ x: number, y: number, width: number, height: number }} clip */
@@ -163,9 +170,9 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
 
   await pressAndWait('ArrowDown', '#summary', '1.00');
   await pressAndWait('Home', '#laptop', '0.00');
-  await pressAndWait('End', '#rules', '4.00');
-  await pressAndWait('PageUp', '#relay', '3.00');
-  await pressAndWait('Space', '#rules', '4.00');
+  await pressAndWait('End', '#care', '5.00');
+  await pressAndWait('PageUp', '#rules', '4.00');
+  await pressAndWait('Space', '#care', '5.00');
 
   await page.evaluate(() => {
     const button = document.createElement('button');
@@ -180,13 +187,13 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
     await page.keyboard.press(key);
     expect(await busyNow()).toBe('false');
   }
-  await expect(page).toHaveURL(/#rules$/);
-  await expect(hud).toContainText('forma 4.00');
+  await expect(page).toHaveURL(/#care$/);
+  await expect(hud).toContainText('forma 5.00');
   await page.keyboard.press('ArrowUp');
   await expect(html).toHaveAttribute('data-busy', 'true');
   await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 6000 });
-  await expect(page).toHaveURL(/#relay$/);
-  await expect(hud).toContainText('forma 3.00');
+  await expect(page).toHaveURL(/#rules$/);
+  await expect(hud).toContainText('forma 4.00');
 
   // En un campo de formulario o editable no se mueve nada.
   await page.evaluate(() => {
@@ -199,7 +206,7 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
     await page.keyboard.press(key);
     expect(await busyNow()).toBe('false');
   }
-  await expect(page).toHaveURL(/#relay$/);
+  await expect(page).toHaveURL(/#rules$/);
 
   await page.evaluate(() => {
     const editable = document.createElement('div');
@@ -212,7 +219,7 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
     await page.keyboard.press(key);
     expect(await busyNow()).toBe('false');
   }
-  await expect(page).toHaveURL(/#relay$/);
+  await expect(page).toHaveURL(/#rules$/);
   expect(errors).toEqual([]);
 });
 
@@ -229,7 +236,7 @@ test('./?debug=1#summary arranca en summary', async ({ page }) => {
   const opacities = await page.evaluate(() =>
     [...document.querySelectorAll('[data-scene]')].map((s) => s.style.opacity)
   );
-  expect(opacities).toEqual(['0', '1', '0', '0', '0']);
+  expect(opacities).toEqual(['0', '1', '0', '0', '0', '0']);
   expect(errors).toEqual([]);
 });
 
@@ -279,7 +286,7 @@ test.describe('con reduced motion', () => {
     await expectTitlesVisible(page);
 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(hud).toContainText('forma 4.00');
+    await expect(hud).toContainText('forma 5.00');
     await page.evaluate(() => window.scrollTo(0, document.querySelector('#summary').offsetTop));
     await expect(hud).toContainText('forma 1.00');
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -301,7 +308,7 @@ test('reduced motion en caliente quita y recupera el modo pasos', async ({ page 
   await expect(html).not.toHaveClass(/is-stepped/);
   expect(await html.getAttribute('data-busy')).toBeNull();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(hud).toContainText('forma 4.00');
+  await expect(hud).toContainText('forma 5.00');
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(hud).toContainText('forma 0.00');
 
@@ -335,12 +342,12 @@ test('webglcontextlost quita has-canvas e is-stepped y deja todo visible', async
     opacities: [...document.querySelectorAll('[data-scene]')].map((s) => getComputedStyle(s).opacity),
   }));
   expect(state.busy).toBe(false);
-  expect(state.opacities).toEqual(['1', '1', '1', '1', '1']);
+  expect(state.opacities).toEqual(['1', '1', '1', '1', '1', '1']);
   await expectTitlesVisible(page);
   expect(errors).toEqual([]);
 });
 
-test('reduced motion: los cielos de laptop, summary, request, relay y rules se distinguen', async ({ page }) => {
+test('reduced motion: los cielos de las seis escenas se distinguen', async ({ page }) => {
   // Si fallase, la paleta de la escena no llegaría al cielo o el scroll no la cambiaría.
   const errors = trackErrors(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -358,14 +365,41 @@ test('reduced motion: los cielos de laptop, summary, request, relay y rules se d
   await page.evaluate(() => window.scrollTo(0, document.querySelector('#relay').offsetTop));
   await expect(hud).toContainText('forma 3.00');
   const relay = await meanColor(page, clip);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#rules').offsetTop));
   await expect(hud).toContainText('forma 4.00');
   const rules = await meanColor(page, clip);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(hud).toContainText('forma 5.00');
+  const care = await meanColor(page, clip);
   const diff = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   expect(diff(laptop, summary)).toBeGreaterThan(60);
   expect(diff(summary, request)).toBeGreaterThan(20);
   expect(diff(request, relay)).toBeGreaterThanOrEqual(30);
   expect(diff(summary, relay)).toBeGreaterThanOrEqual(30);
   expect(diff(relay, rules)).toBeGreaterThanOrEqual(30);
+  expect(diff(rules, care)).toBeGreaterThanOrEqual(30);
+  expect(errors).toEqual([]);
+});
+
+test('el enlace de care está en portada y en care/ con su href y sin abrir otra pestaña', async ({ page }) => {
+  const errors = trackErrors(page);
+  const href = 'https://github.com/brunobuendialegaz/workflow-landing';
+  await page.goto('./?debug=1#care');
+  await expectIdle(page);
+  const homeLink = page.locator('#care .scene-link');
+  await expect(homeLink).toBeVisible();
+  await expect(homeLink).toHaveText('Ver el código en GitHub');
+  await expect(homeLink).toHaveAttribute('href', href);
+  await expect(homeLink).not.toHaveAttribute('target');
+  await expect(homeLink).not.toHaveAttribute('rel');
+  await expect(page.locator('.scene-link')).toHaveCount(1);
+
+  await page.goto('./care/');
+  const pageLink = page.locator('.scene-link');
+  await expect(pageLink).toBeVisible();
+  await expect(pageLink).toHaveText('Ver el código en GitHub');
+  await expect(pageLink).toHaveAttribute('href', href);
+  await expect(pageLink).not.toHaveAttribute('target');
+  await expect(pageLink).not.toHaveAttribute('rel');
   expect(errors).toEqual([]);
 });

@@ -42,13 +42,13 @@ async function expectMarkAt(page, id) {
   expect(delta?.height).toBeLessThan(1.5);
 }
 
-test('la barra tiene seis franjas, cinco enlaces y una apagada', async ({ page }) => {
+test('la barra tiene seis franjas, seis enlaces y ninguna apagada', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./?debug=1');
   const nav = page.locator('[data-scene-index]');
   await expect(nav.locator('.index-item')).toHaveCount(6);
-  await expect(nav.locator('.index-link')).toHaveCount(5);
-  await expect(nav.locator('.index-empty')).toHaveCount(1);
+  await expect(nav.locator('.index-link')).toHaveCount(6);
+  await expect(nav.locator('.index-empty')).toHaveCount(0);
   await expect(nav.locator('.index-label')).toHaveText([
     'Alba', 'Mañana', 'Media mañana', 'Mediodía', 'Tarde', 'Noche',
   ]);
@@ -105,13 +105,23 @@ test('la escena inactiva queda inert y su «Más información» no recibe foco',
   await expect(page.locator('#request')).toHaveJSProperty('inert', true);
   await expect(page.locator('#relay')).toHaveJSProperty('inert', true);
   await expect(page.locator('#rules')).toHaveJSProperty('inert', true);
+  await expect(page.locator('#care')).toHaveJSProperty('inert', true);
   await expect(page.locator('#laptop')).toHaveJSProperty('inert', false);
   const focused = await page.evaluate(() => {
-    const link = document.querySelector('#summary .scene-more');
-    if (link instanceof HTMLElement) link.focus();
-    return document.activeElement === link;
+    const more = document.querySelector('#summary .scene-more');
+    if (more instanceof HTMLElement) more.focus();
+    const moreFocused = document.activeElement === more;
+    const careLink = document.querySelector('#care .scene-link');
+    if (careLink instanceof HTMLElement) careLink.focus();
+    return {
+      found: Boolean(more && careLink),
+      moreFocused,
+      careFocused: document.activeElement === careLink,
+    };
   });
-  expect(focused).toBe(false);
+  expect(focused.found).toBe(true);
+  expect(focused.moreFocused).toBe(false);
+  expect(focused.careFocused).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -195,8 +205,10 @@ test('?nowebgl=1: el scroll mueve aria-current', async ({ page }) => {
   await expect(summary).toHaveAttribute('aria-current', 'location');
   await page.evaluate(() => window.scrollTo(0, document.querySelector('#relay').offsetTop));
   await expect(relay).toHaveAttribute('aria-current', 'location');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#rules').offsetTop));
   await expect(page.locator('.index-link[href="#rules"]')).toHaveAttribute('aria-current', 'location');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('.index-link[href="#care"]')).toHaveAttribute('aria-current', 'location');
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(laptop).toHaveAttribute('aria-current', 'location');
   expect(errors).toEqual([]);
@@ -215,8 +227,10 @@ test('con reduced motion el scroll mueve aria-current', async ({ page }) => {
   await expect(summary).toHaveAttribute('aria-current', 'location');
   await page.evaluate(() => window.scrollTo(0, document.querySelector('#relay').offsetTop));
   await expect(relay).toHaveAttribute('aria-current', 'location');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#rules').offsetTop));
   await expect(page.locator('.index-link[href="#rules"]')).toHaveAttribute('aria-current', 'location');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('.index-link[href="#care"]')).toHaveAttribute('aria-current', 'location');
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(laptop).toHaveAttribute('aria-current', 'location');
   expect(errors).toEqual([]);

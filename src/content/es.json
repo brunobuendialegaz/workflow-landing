@@ -43,5 +43,13 @@
   "rules": {
     "title": "Las reglas solo cambian con firma.",
     "body": "Los agentes comparten las mismas reglas y un cambio solo entra si va firmado. Lo que viene de terceros, fijado a una versión y escaneado."
+  },
+  "care": {
+    "title": "La revisión propone. Una persona aprueba.",
+    "body": "El sistema se vigila, guarda copias y apunta sus cambios. Cada mes se revisa, y nada de lo propuesto se aplica sin visto bueno.",
+    "link": {
+      "label": "Ver el código en GitHub",
+      "href": "https://github.com/brunobuendialegaz/workflow-landing"
+    }
   }
 }

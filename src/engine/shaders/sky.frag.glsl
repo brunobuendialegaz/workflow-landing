@@ -18,6 +18,8 @@ uniform float uNarrow;
 uniform float uEdge;
 uniform float uBar;
 uniform float uMaxLum;
+uniform float uSunCover;
+uniform float uSunBoost;
 
 in vec2 vUv;
 out vec4 outColor;
@@ -114,18 +116,21 @@ void main() {
   }
 
   // Sol: disco, halo y rayos; dentro de la máscara, resplandor suave al 50 %.
+  float outMask = 1.0 - mask;
   if (uSunPower > 0.001) {
-    float disc = clamp(exp(-d * d * 260.0) * uSunPower * 1.8, 0.0, 0.96);
-    float soft = clamp(exp(-d * d * 260.0) * uSunPower * 0.9, 0.0, 0.48);
+    float cover = 1.0 - 0.85 * uSunCover;
+    float disc = clamp(exp(-d * d * 260.0) * uSunPower * 1.8, 0.0, 0.96) * cover;
+    float soft = clamp(exp(-d * d * 260.0) * uSunPower * 0.9, 0.0, 0.48) * cover;
     color = mix(color, uSunCol * vec3(1.08, 1.04, 0.92), mix(disc, soft, mask));
-    float outMask = 1.0 - mask;
     if (outMask > 0.001) {
       float an = d > 1e-4 ? atan(toSun.y, toSun.x) : 0.0;
       float rays = pow(0.5 + 0.5 * sin(an * 11.0 + uTime * 0.12) * sin(an * 7.0 - uTime * 0.09), 3.0) * uSunPower;
+      rays *= 1.0 - uSunCover;
       float halo = uSunPower * (exp(-d * 5.0) * 0.3 + rays * exp(-d * 2.6) * 0.14);
       color += uSunCol * halo * outMask;
     }
   }
+  if (outMask > 0.001) color += uSunCol * uSunBoost * exp(-d * 4.5) * 0.45 * outMask;
 
   // Viñeta y dithering fijo (sin tiempo).
   float vignette = smoothstep(0.35, 0.95, length(uv - 0.5) * 1.25);

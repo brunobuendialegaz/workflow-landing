@@ -133,6 +133,10 @@ html.is-stepped.is-zoomed .scene[data-scrollable] {
     padding-bottom: calc(var(--index-height) + env(safe-area-inset-bottom) + 0.5rem);
   }
 
+  .scene .scene-figure {
+    margin-top: calc(var(--brand-space) - 0.7rem);
+  }
+
   .scene .scene-moment {
     margin-bottom: 0.35rem;
     font-size: 0.7rem;

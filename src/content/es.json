@@ -38,6 +38,7 @@
   "relay": {
     "title": "Quien critica nunca es quien planificó.",
     "body": "Un modelo coordina y pasa la tarea de mano en mano.",
+    "coordinator": "Coordina",
     "steps": [
       { "id": "planner", "title": "Planificar", "body": "Traza el camino antes de tocar nada." },
       { "id": "critic", "title": "Criticar", "body": "Otro modelo busca los fallos del plan." },

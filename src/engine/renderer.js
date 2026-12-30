@@ -2,8 +2,23 @@ import { createSky } from './layers/sky.js';
 import { createStars } from './layers/stars.js';
 import { createSkyChart } from './layers/sky-chart.js';
 import { createSea } from './layers/sea.js';
+import { createCloudForms } from './layers/cloud-forms.js';
 import { createCloud } from './layers/cloud.js';
 import { createForeground } from './layers/foreground.js';
+
+/**
+ * Estado de las nubes de mediodía en un fotograma.
+ * @typedef {object} CloudFormState
+ * @property {number} alpha  Opacidad de la capa (0..1)
+ * @property {number} merge  Unión de las cuatro nubes (0..1)
+ * @property {number} solo  Forma del paso separada (0..1)
+ * @property {number} shapeA  Índice de paso anterior
+ * @property {number} shapeB  Índice de paso actual
+ * @property {number} shapeMix  Mezcla entre ambos (0..1)
+ * @property {number} activeCorner  Esquina que se enciende (-1 ninguna)
+ * @property {number} activeGain  Brillo de la esquina (0..1)
+ * @property {boolean} reduced  Forma fija de poco movimiento
+ */
 
 /**
  * Estado de un fotograma que reciben todas las capas.
@@ -29,11 +44,16 @@ import { createForeground } from './layers/foreground.js';
  * @property {number} edge         Borde de la máscara del texto (0..1; 1 = todo)
  * @property {number} bar          Altura de la barra de franjas en 0..1
  * @property {number} maxLum       Luminancia máxima del cielo bajo el texto
- * @property {Float32Array | null} livePoints  Puntos vivos del fotograma (o null)
- * @property {number} liveCount  Cuántos puntos vivos escribir
- * @property {number} liveAlpha  Opacidad de los puntos vivos (0..1)
  * @property {import('../scenes/index.js').SkyChart | null} skyChart  Dibujo del cielo activo (o null)
  * @property {number} skyChartAlpha  Opacidad del dibujo del cielo (0..1)
+ * @property {boolean} busy       Hay una transición en marcha
+ * @property {boolean} showCloud  Dibuja las partículas de la figura
+ * @property {[number, number]} absorb  Desvanecido al salir de poseA / llegar a poseB
+ * @property {number} sunCover    Cuánto tapan las nubes el disco del sol (0..1)
+ * @property {number} sunBoost    Destello del sol al entrar o salir (0..1)
+ * @property {number} clipEdge    Borde real del texto para recortar las nubes
+ * @property {number} clipTop     Borde superior de la sección de nubes (0..1)
+ * @property {CloudFormState | null} cloudForms  Nubes de mediodía (o null)
  */
 
 /** @typedef {{ draw: (state: RenderState) => void }} Layer */
@@ -42,14 +62,17 @@ import { createForeground } from './layers/foreground.js';
  * Crea las capas en orden de dibujo (de atrás hacia delante).
  * @param {WebGL2RenderingContext} gl
  * @param {readonly Float32Array[]} poses
- * @returns {{ draw: (state: RenderState) => void }}
+ * @param {import('../scenes/index.js').CloudFormsData | null} cloudForms
+ * @param {{ immediate?: boolean, onReady?: () => void }} [cloudOpts]
  */
-export function createRenderer(gl, poses) {
+export function createRenderer(gl, poses, cloudForms = null, cloudOpts = {}) {
+  const forms = createCloudForms(gl, cloudForms, cloudOpts);
   const layers = [
     createSky(gl),
     createStars(gl),
     createSkyChart(gl),
     createSea(gl),
+    forms,
     createCloud(gl, poses),
     createForeground(gl),
   ];
@@ -58,5 +81,7 @@ export function createRenderer(gl, poses) {
     draw(state) {
       for (const layer of layers) layer.draw(state);
     },
+    isCloudFormsReady: () => forms.isReady(),
+    destroy: () => forms.destroy(),
   };
 }

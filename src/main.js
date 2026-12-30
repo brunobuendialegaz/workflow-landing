@@ -17,14 +17,17 @@ const params = new URLSearchParams(window.location.search);
 const hud = params.get('debug') === '1' ? createHud() : null;
 const root = document.documentElement;
 /** @type {string[]} */ const sceneIds = scenes.map((s) => s.id);
+const cloudIndex = scenes.findIndex((s) => s.cloudForms);
+const cloudForms = scenes[cloudIndex]?.cloudForms ?? null;
 const palettes = scenes.map((s) => toPalette(s.sky));
 const css = getComputedStyle(root);
 const maxLums = scenes.map((s) => maxSkyLum([hexToRgb(css.getPropertyValue('--ink').trim()), hexToRgb(css.getPropertyValue('--ink-muted').trim()), hexToRgb(s.sky.accent)], Boolean(s.cycle)));
+const tRaw = params.get('debug') === '1' ? params.get('t') : null;
+const debugTime = tRaw !== null && tRaw.trim() !== '' && Number.isFinite(Number(tRaw)) ? Math.max(0, Number(tRaw)) : null;
 const fallback = () => hud?.status('fallback CSS · 0 pts'); const stageDom = readStage(scenes.length);
 const sectionEls = stageDom?.sectionEls ?? [];
 const indexNav = document.querySelector('[data-scene-index]');
-/** @type {(id: string) => void} */
-let goTo = () => {};
+/** @type {(id: string) => void} */ let goTo = () => {};
 const sceneBar = indexNav instanceof HTMLElement ? createSceneIndex(indexNav, sectionEls, (id) => goTo(id)) : null;
 function start() {
   if (!stageDom) {
@@ -34,17 +37,12 @@ function start() {
   }
   const { stage, figureEls } = stageDom;
   const canvas = document.createElement('canvas');
-  canvas.className = 'stage-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
+  canvas.className = 'stage-canvas'; canvas.setAttribute('aria-hidden', 'true');
   stage.append(canvas);
-  const pointer = createPointer();
-  const stepper = createStepper(scenes.length, 0);
-  const view = createSceneView(sectionEls, sceneIds);
-  const controls = createControls(sectionEls);
-  /** @type {ReturnType<typeof createLoop> | null} */
-  let loop = null;
-  let stepped = false;
-  let motion = 1;
+  const pointer = createPointer(), stepper = createStepper(scenes.length, 0);
+  const view = createSceneView(sectionEls, sceneIds), controls = createControls(sectionEls);
+  /** @type {ReturnType<typeof createLoop> | null} */ let loop = null;
+  let stepped = false, motion = 1;
 
   /** @param {() => boolean} move @returns {boolean} */
   function startStep(move) {
@@ -76,37 +74,44 @@ function start() {
     view.scrollToScene(dest);
     root.removeAttribute('data-busy');
   }
+  /** @type {ReturnType<typeof createRenderer> | undefined} */ let renderer;
   try {
     const context = createContext(canvas);
     if (!context) throw new Error('WebGL2 no disponible.');
     const gl = context;
     const poses = scenes.flatMap((s) => s.poses.map((p) => p(MAX_POINTS, 7)));
-    const renderer = createRenderer(gl, poses);
-    root.classList.add('has-canvas');
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     motion = mq.matches ? 0 : 1;
+    const initialScene = sceneFromHash(sceneIds, location.hash);
+    renderer = createRenderer(gl, poses, cloudForms, {
+      immediate: motion === 0 && initialScene === cloudIndex,
+      onReady: () => {
+        root.dataset.cloudReady = 'true';
+        if (motion === 0 && stepper.snapshot().to === cloudIndex) loop?.draw();
+      },
+    });
+    root.classList.add('has-canvas');
 
     /** @param {number} index */
     const syncHash = (index) => history.replaceState(null, '', `${location.pathname}${location.search}#${sceneIds[index]}`);
     loop = createLoop({
       gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, maxLums, scenes,
-      getMotion: () => motion,
-      isStepped: () => stepped,
-      isPaused: controls.isPaused,
-      onSettle: syncHash,
-      onCycle: controls.setCycle,
+      getMotion: () => motion, isStepped: () => stepped, isPaused: controls.isPaused,
+      onSettle: syncHash, onCycle: controls.setCycle, onCaption: controls.setCaption,
+      onCaptionPos: controls.setCaptionPos, debugTime,
       onFrame: (now, pts, form) => hud?.tick(now, pts, form),
       onStatic: (pts, form) => hud?.status(`estático · ${pts} pts`, form),
     });
     function onScroll() {
       if (motion !== 0 || !loop?.isReady()) return;
       const scene = view.visible(loop.getViewHeight());
-      if (scene === stepper.snapshot().to) return;
-      stepper.jumpTo(scene);
-      loop.draw();
-      loop.staticStatus();
+      const changed = scene !== stepper.snapshot().to;
+      if (changed) {
+        stepper.jumpTo(scene);
+        loop.draw();
+        loop.staticStatus();
+      } else if (scenes[scene].cloudForms) loop.draw();
     }
-
     function onVisibility() {
       if (!document.hidden) return loop?.start();
       loop?.stop();
@@ -144,11 +149,9 @@ function start() {
         loop?.start();
       }
     }
-
     const onHash = () => {
       if (stepped) startStep(() => stepper.goTo(sceneFromHash(sceneIds, location.hash)));
     };
-
     const relayout = () => loop?.layout();
     const observer = new ResizeObserver(relayout);
     observer.observe(canvas);
@@ -160,7 +163,7 @@ function start() {
     mq.addEventListener('change', onMotionChange);
     window.visualViewport?.addEventListener('resize', syncZoom);
     syncZoom();
-    if (motion !== 0) enterSteps(sceneFromHash(sceneIds, location.hash));
+    if (motion !== 0) enterSteps(initialScene);
     loop.layout();
     if (motion !== 0) loop.start();
     else onScroll();
@@ -168,11 +171,11 @@ function start() {
     // Si la gráfica se pierde, nos quedamos en el degradado CSS hasta recargar.
     canvas.addEventListener('webglcontextlost', () => {
       loop?.stop();
+      renderer?.destroy();
+      root.removeAttribute('data-cloud-ready');
       pointer.destroy();
       leaveSteps(stepper.snapshot().to);
-      input.destroy();
-      controls.destroy();
-      view.destroy();
+      input.destroy(); controls.destroy(); view.destroy();
       root.classList.remove('has-canvas', 'is-zoomed');
       observer.disconnect();
       window.removeEventListener('resize', relayout);
@@ -186,10 +189,7 @@ function start() {
     });
   } catch (error) {
     leaveSteps(sceneFromHash(sceneIds, location.hash));
-    input.destroy();
-    controls.destroy();
-    view.destroy();
-    pointer.destroy();
+    input.destroy(); controls.destroy(); view.destroy(); pointer.destroy(); renderer?.destroy();
     canvas.remove();
     root.classList.remove('has-canvas');
     console.warn(error instanceof Error ? error.message : error);

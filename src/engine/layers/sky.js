@@ -33,6 +33,8 @@ export function createSky(gl) {
     edge: gl.getUniformLocation(program, 'uEdge'),
     bar: gl.getUniformLocation(program, 'uBar'),
     maxLum: gl.getUniformLocation(program, 'uMaxLum'),
+    sunCover: gl.getUniformLocation(program, 'uSunCover'),
+    sunBoost: gl.getUniformLocation(program, 'uSunBoost'),
   };
 
   // El avance de las nubes se acumula: multiplicar tiempo por velocidad daría saltos al cambiar de franja.
@@ -41,7 +43,7 @@ export function createSky(gl) {
 
   return {
     /** @param {RenderState} state */
-    draw({ palette, time, aspect, narrow, edge, bar, maxLum }) {
+    draw({ palette, time, aspect, narrow, edge, bar, maxLum, sunCover, sunBoost }) {
       const [sx, sy] = sunAt(palette.sunX, narrow);
       drift += (time - last) * palette.cloudEdge[2];
       last = time;
@@ -65,6 +67,8 @@ export function createSky(gl) {
       gl.uniform1f(u.edge, edge);
       gl.uniform1f(u.bar, bar);
       gl.uniform1f(u.maxLum, maxLum);
+      gl.uniform1f(u.sunCover, sunCover);
+      gl.uniform1f(u.sunBoost, sunBoost);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
     },

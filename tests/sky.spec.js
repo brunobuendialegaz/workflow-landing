@@ -19,15 +19,19 @@ test('el cielo bajo el texto deja leer en las seis franjas (percentil 90, sin di
     await page.setViewportSize(size);
     for (const scene of scenes) {
       // La query cambia en cada vuelta para forzar una carga limpia, no un salto de `#`.
-      await page.goto(`./?debug=1&w=${size.width}&s=${scene.id}#${scene.id}`);
+      const time = scene.cloudForms ? '&t=3.75' : '';
+      await page.goto(`./?debug=1&w=${size.width}&s=${scene.id}${time}#${scene.id}`);
       await expect(page.locator('html')).toHaveAttribute('data-busy', 'false');
+      if (scene.cloudForms) {
+        await expect(page.locator('html')).toHaveAttribute('data-cloud-ready', 'true');
+      }
       await page.waitForTimeout(400);
       const rect = await page.evaluate((id) => {
         const section = document.querySelector(`#${id}`);
         const text = section?.querySelector('.scene-text');
         if (!text) throw new Error('Falta .scene-text');
         const r = text.getBoundingClientRect();
-        for (const el of document.querySelectorAll('.scene-text, .brand, .scene-index, .debug-hud')) {
+        for (const el of document.querySelectorAll('.scene-text, .brand, .scene-index, .debug-hud, .cloud-caption')) {
           if (el instanceof HTMLElement) el.style.visibility = 'hidden';
         }
         return { x: r.left, y: r.top, width: r.width, height: r.height };

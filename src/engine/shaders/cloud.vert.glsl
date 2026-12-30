@@ -15,7 +15,8 @@ uniform float uPush;
 uniform float uMix;
 uniform float uSeed;
 uniform float uDrift;
-uniform float uLive;
+uniform vec2 uAbsorb;
+uniform float uBusy;
 uniform vec3 uGlow0;
 uniform vec3 uGlow1;
 uniform vec3 uGlow2;
@@ -53,15 +54,13 @@ vec2 drift(vec3 from, float id) {
 
 void main() {
   float id = float(gl_VertexID);
-  float live = uLive > 0.0 ? 1.0 : 0.0;
-  // En el pase de puntos vivos no hay mezcla ni vuelo: cada punto ya es un punto.
-  float k = progress(aPoseA.xyz, id) * (1.0 - live);
+  float k = progress(aPoseA.xyz, id);
   float flight = sin(k * 3.14159265);
   vec4 pose = mix(aPoseA, aPoseB, k);
   float tone = pose.w;
   vec3 p = pose.xyz;
 
-  p += 0.009 * uMotion * mix(1.8, 0.35, tone) * mix(1.0, 0.2, live) * vec3(
+  p += 0.009 * uMotion * mix(1.8, 0.35, tone) * vec3(
     sin(uTime * 0.8 + id * 0.17),
     cos(uTime * 0.65 + id * 0.23),
     sin(uTime * 0.5 + id * 0.31)
@@ -87,24 +86,32 @@ void main() {
   ndc += drift(aPoseA.xyz, id) * flight * uDrift * uMotion;
 
   float scanBase = (pose.y - (fract(uTime * 0.22) * 2.0 - 1.0)) * 7.0;
-  float scan = exp(-scanBase * scanBase) * uMotion * (1.0 - live);
+  float scan = exp(-scanBase * scanBase) * uMotion;
 
   float g = clamp(pose.x * 0.55 + pose.y * 0.6 + 0.5 + 0.18 * sin(uTime * 0.5), 0.0, 1.0);
   vec3 vivid = g < 0.5
     ? mix(uGlow0, uGlow1, g * 2.0)
     : mix(uGlow1, uGlow2, g * 2.0 - 1.0);
   vec3 c = mix(vivid, vec3(1.0, 0.97, 0.93), smoothstep(0.8, 1.0, tone) * 0.7);
-  if (live > 0.0) {
-    c = mix(vivid, vec3(1.0, 0.98, 0.94), smoothstep(0.45, 1.0, tone) * 0.82);
-  }
   c += scan * 0.6;
 
   float depthFade = clamp(0.55 + (depth - 0.68) / 0.34 * 0.45, 0.55, 1.0);
   float alpha = mix(0.35, 0.95, tone) * depthFade * (1.0 + scan) * (1.0 - 0.3 * flight);
-  if (live > 0.0) alpha = tone * uLive * depthFade;
+  // Al llegar a la pose (o al montaje) se deshace en el rayo; al salir nace de golpe.
+  float absorbFade = 1.0;
+  if (uAbsorb.y > 0.5) {
+    float arrive = uBusy > 0.5 ? k : f;
+    float fade = 1.0 - smoothstep(0.68, 0.98, arrive);
+    alpha *= fade;
+    absorbFade *= fade;
+  }
+  if (uAbsorb.x > 0.5) {
+    float fade = smoothstep(0.02, 0.30, k);
+    alpha *= fade;
+    absorbFade *= fade;
+  }
 
   gl_Position = vec4(ndc, 0.0, 1.0);
-  gl_PointSize = uPointSize * uDpr * depth * mix(0.72, 1.35, tone) * (1.0 + scan * 0.8) * 1.15;
-  if (live > 0.0) gl_PointSize = uPointSize * uDpr * depth * mix(0.65, 1.85, tone) * 1.15;
+  gl_PointSize = uPointSize * uDpr * depth * mix(0.72, 1.35, tone) * (1.0 + scan * 0.8) * 1.15 * mix(0.75, 1.0, absorbFade);
   vColor = vec4(c, min(alpha, 1.0));
 }

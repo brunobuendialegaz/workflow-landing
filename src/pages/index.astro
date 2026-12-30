@@ -13,6 +13,7 @@ const moments = copy.moments as Record<string, string>;
 type SceneText = {
   title?: string;
   body?: string;
+  coordinator?: string;
   steps?: readonly { id?: string; title?: string; body?: string }[];
 };
 const texts = copy as unknown as Record<string, SceneText>;
@@ -53,6 +54,7 @@ const entries = scenes.map((scene) => ({
           style={`--sky-accent:${scene.sky.accent};--sky-bottom:${scene.sky.bottom}`}
         >
           <div class="scene-figure" data-figure aria-hidden="true"></div>
+          {text.coordinator && <p class="cloud-caption" data-cloud-caption aria-hidden="true">{text.coordinator}</p>}
           <div class="scene-text">
             <p class="scene-moment">{moments[scene.id]}</p>
             {index === 0 ? <h1 id={`title-${scene.id}`}>{text.title}</h1> : <h2 id={`title-${scene.id}`}>{text.title}</h2>}

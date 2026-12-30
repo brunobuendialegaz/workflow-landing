@@ -1,6 +1,5 @@
 export const MAX_POINTS = 14000;
 export const MOBILE_POINTS = 5000;
-export const MAX_LIVE_POINTS = 2048;
 
 /** @typedef {{ x: number, y: number, width: number, height: number }} Box */
 /** @typedef {{ width: number, height: number }} ViewSize */
@@ -23,14 +22,25 @@ export function isSmallView(view) {
 
 /**
  * Encuadre de la figura a partir de su caja en pantalla y del tamaño CSS del lienzo.
+ * Con `anchor` ([u, v] del sol), centra la composición en ese punto y la encaja alrededor.
  * @param {Box} box
  * @param {ViewSize} view
+ * @param {[number, number] | null} [anchor]
  * @returns {Frame}
  */
-export function frame(box, view) {
-  const unit = Math.min(box.width / 1.9, box.height / 1.6, 420);
-  const cx = box.x + box.width / 2;
-  const cy = box.y + box.height / 2;
+export function frame(box, view, anchor = null) {
+  let cx = box.x + box.width / 2;
+  let cy = box.y + box.height / 2;
+  let unit;
+  if (anchor) {
+    cx = anchor[0] * view.width;
+    cy = (1 - anchor[1]) * view.height;
+    const availX = Math.max(0, Math.min(cx - box.x, box.x + box.width - cx) - 8);
+    const availY = Math.max(0, Math.min(cy - box.y, box.y + box.height - cy) - 8);
+    unit = Math.min(availX / 1.08, availY / 0.92, 340);
+  } else {
+    unit = Math.min(box.width / 1.9, box.height / 1.6, 420);
+  }
   /** @type {[number, number]} */
   const offset = [(cx / view.width) * 2 - 1, 1 - (cy / view.height) * 2];
   /** @type {[number, number]} */
@@ -38,6 +48,21 @@ export function frame(box, view) {
   const pointSize = Math.min(3, Math.max(2, unit / 160));
   const count = isSmallView(view) ? MOBILE_POINTS : MAX_POINTS;
   return { offset, scale, pointSize, count };
+}
+
+/**
+ * Posición en px del rótulo «Coordina», bajo Claude Code.
+ * @param {Frame} fitted
+ * @param {ViewSize} view
+ * @param {boolean} reduced
+ * @returns {{ x: number, y: number }}
+ */
+export function captionPosition(fitted, view, reduced) {
+  const qx = reduced ? 0 : -0.72;
+  const qy = reduced ? -0.44 : -0.76;
+  const xNdc = fitted.offset[0] + qx * fitted.scale[0];
+  const yNdc = fitted.offset[1] + qy * fitted.scale[1];
+  return { x: ((xNdc + 1) * view.width) / 2, y: ((1 - yNdc) * view.height) / 2 };
 }
 
 /**

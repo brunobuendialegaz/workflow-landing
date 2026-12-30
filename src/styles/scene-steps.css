@@ -117,6 +117,85 @@ html.is-stepped .scene-steps[data-cycle-rest] li {
   }
 }
 
+/* Ventanas estrechas y bajas (600×500): compacta el texto para dejar sitio a las nubes. */
+@media (max-width: 39.99rem) and (max-height: 34rem) {
+  .scene:has(.scene-steps) {
+    padding-bottom: calc(var(--index-height) + env(safe-area-inset-bottom) + 0.35rem);
+  }
+
+  .scene:has(.scene-steps) .scene-moment {
+    margin-bottom: 0.2rem;
+    font-size: 0.68rem;
+  }
+
+  .scene:has(.scene-steps) .scene-text h1,
+  .scene:has(.scene-steps) .scene-text h2 {
+    margin-bottom: 0.2rem;
+    font-size: clamp(1.25rem, 5vw, 1.6rem);
+  }
+
+  .scene:has(.scene-steps) .scene-body {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .scene:has(.scene-steps) .scene-steps {
+    margin-top: 0.3rem;
+    gap: 0.2rem;
+  }
+
+  .scene:has(.scene-steps) .scene-steps li {
+    padding: 0.22rem 0.55rem;
+    font-size: clamp(0.74rem, 3.2vw, 0.86rem);
+  }
+
+  .scene:has(.scene-steps) .scene-actions {
+    margin-top: 0.3rem;
+  }
+}
+
+/* Con poco movimiento en una columna, la figura recupera altura para que se lean las nubes. */
+@media (max-width: 39.99rem), (max-aspect-ratio: 1/1) {
+  html.has-canvas:not(.is-stepped) .scene:has(.scene-steps) {
+    grid-template-rows: minmax(44dvh, 1fr) auto;
+  }
+}
+
+/* Rótulo del coordinador (solo Claude Code en mediodía). */
+.cloud-caption {
+  position: absolute;
+  left: var(--cap-x, 0px);
+  top: var(--cap-y, 0px);
+  transform: translate(-50%, 0);
+  pointer-events: none;
+  user-select: none;
+  margin: 0;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(11 28 60 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.cloud-caption[data-visible] {
+  opacity: 1;
+}
+
+html:not(.is-stepped) .cloud-caption,
+.scene[data-scrollable] .cloud-caption {
+  position: fixed;
+}
+
+html:not(.has-canvas) .cloud-caption {
+  display: none;
+}
+
 /* Una tarjeta cada vez: en retrato, en columnas estrechas y en apaisado bajo. */
 @media (max-aspect-ratio: 1/1), (max-width: 39.99rem), (max-height: 32rem) {
   html.is-stepped .scene-steps li {

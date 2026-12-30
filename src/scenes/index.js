@@ -70,28 +70,36 @@ import care from './care.js';
  * Ciclo de animación continua de una escena.
  * @typedef {object} CycleConfig
  * @property {readonly string[]} ids  Orden de los pasos; su longitud es cuántos hay
- * @property {number} stepDuration  Segundos por paso
- * @property {number} restDuration  Segundos de reposo al final de la vuelta
+ * @property {number} gatherDuration  Segundos en que aparecen las cuatro nubes
+ * @property {number} mergeDuration  Segundos hasta fundirse y tapar el sol
+ * @property {readonly number[]} stepDurations  Segundos de cada paso
+ * @property {number} splitDuration  Segundos hasta separarse otra vez
  */
 
 /**
  * Estado del ciclo en un instante (lo calcula steps/cycle.js).
  * @typedef {object} CycleState
- * @property {number} step  Paso activo (0..n-1), -1 en reposo
- * @property {boolean} rest  Toda la figura encendida y sin cometa ni anillo
- * @property {'out' | 'back' | 'rest'} phase
- * @property {number} travel  Avance 0..1 por la ruta
- * @property {1 | -1} direction  Ida centro→nodo (+1) o vuelta (-1)
- * @property {number} comet  Brillo del cometa 0..1
- * @property {number} ring  Brillo del anillo 0..1
- * @property {number} ringAngle  Giro del anillo en radianes
- * @property {number} nodeGain  Brillo de nodos e hilos 0..1
+ * @property {number} step  Paso activo (0..n-1) o -1
+ * @property {boolean} rest  Sin paso activo (fundir, separar o reposo)
+ * @property {number} hintStep  Paso que enseña la tarjeta en reposo
+ * @property {'gather' | 'merge' | 'step' | 'split'} phase
+ * @property {number} merge  Unión de las cuatro nubes (0..1)
+ * @property {number} solo  Forma del paso separada del centro (0..1)
+ * @property {number} shapeA  Índice del paso anterior
+ * @property {number} shapeB  Índice del paso actual
+ * @property {number} shapeMix  Mezcla de shapeA a shapeB (0..1)
+ * @property {number} activeCorner  Esquina que se enciende (-1 ninguna)
+ * @property {number} activeGain  Brillo de la esquina activa (0..1)
+ * @property {boolean} reduced  Sin movimiento: nubes fijas
  */
 
 /**
- * Puntos vivos opcionales de una escena: brillo, cometa, anillo...
- * Escribe hasta MAX_LIVE_POINTS puntos (x, y, z, intensidad 0..1) en `out`.
- * @typedef {(out: Float32Array, input: { cycle: CycleState, mobile: boolean }) => number} LiveFn
+ * Datos de las nubes de mediodía: trazos SVG de cada forma y cómo se reparten.
+ * @typedef {object} CloudFormsData
+ * @property {readonly string[]} shapes  Trazos SVG de la textura (4 celdas)
+ * @property {number} coordinator  Celda del coordinador (Claude Code)
+ * @property {readonly number[]} corners  Celda de cada esquina (0 arriba-izq, 1 arriba-der, 2 abajo-der, 3 abajo-izq)
+ * @property {readonly number[]} steps  Celda de la forma de cada paso
  */
 
 /**
@@ -101,7 +109,7 @@ import care from './care.js';
  * @property {SkyColors} sky
  * @property {readonly PoseFn[]} poses
  * @property {CycleConfig} [cycle]
- * @property {LiveFn} [live]
+ * @property {CloudFormsData} [cloudForms]
  * @property {SkyChartData} [skyChart]
  */
 

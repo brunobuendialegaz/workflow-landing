@@ -90,10 +90,10 @@ describe('figura de la constelación', () => {
     ).toThrow(/fantasma/);
   });
 
-  it('no tiene ciclo ni luz viva', () => {
+  it('no tiene ciclo ni nubes de mediodía', () => {
     expect(care.id).toBe('care');
     expect(care.cycle).toBeUndefined();
-    expect(care.live).toBeUndefined();
+    expect(care.cloudForms).toBeUndefined();
     expect(care.sky.sparkle).toBeUndefined();
     expect(care.sky.stars).toBe(1);
   });

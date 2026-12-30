@@ -1,7 +1,7 @@
 # Arquitectura
 
 > Estado: **las seis escenas (`laptop`, `summary`, `request`, `relay`, `rules`, `care`); un toque lanza
-> la transición y `relay` tiene luz continua con pausa** (tareas 04c y 05); pausa en todas y ajustes de
+> la transición y `relay` es el mediodía en nubes con pausa** (tareas 04c, 05 y 09d); pausa en todas y ajustes de
 > móvil (06); `request` (07), `rules` (08) y `care` (09); la marca enlaza al portfolio y GitHub está a su
 > lado, en todas las páginas; la noche dibuja las dos Osas (09e); cada franja tiene su primer plano (09c). Lo marcado como (pendiente) aún no existe.
 
@@ -18,27 +18,27 @@ src/
   content/es.json      textos: `page` (marca y `links`), `moments` (nombre de cada franja), `ui` (como `github`) y uno por escena (clave = id)
   content/steps.js     ordena los pasos de una escena según `cycle.ids` y falla al compilar si no cuadran
   content/link.js      valida `page.links` (portfolio y GitHub) y `ui.github`; falla al compilar si faltan o no son https
-  scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene` (con `cycle` y `live`)
-  scenes/<id>.js       una escena: cielo, duración y formas (y `cycle` + `live` si tiene animación continua)
+  scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene` (con `cycle` y `cloudForms`)
+  scenes/<id>.js       una escena: cielo, duración y formas (y `cycle` + `cloudForms` si tiene animación continua)
   scenes/request.js    el puente: dos puntos y un arco entre ellos, `pose()`
-  scenes/relay.js      datos del Cisne (coordenadas, ruta de cada rol, logos), `pose()` y ciclo de `relay`
+  scenes/relay.js      mediodía en nubes: paleta, esfera solar compacta `pose()`, trazos de logos, `cloudForms` y ciclo
   scenes/rules.js      el candado visto de frente: cuerpo, aro, cerradura y halo, `pose()`
   scenes/care.js       la constelación: cómo se dibujan estrellas y líneas, `pose()` y cielo
   scenes/care-stars.js   sus datos: listas `STARS` y `LINES`
   scenes/care-bears.js   datos de las dos Osas: estrellas reales, líneas y hora sidérea
-  scenes/relay-light.js  emisor genérico de luz viva: brillo de nodos, cometa y anillo (puro)
-  scenes/relay-logos.js  generado por `scripts/logos.js`: puntos enteros de los 4 logos
+  scenes/relay-logos.js  generado por `scripts/logos.js`: trazo SVG de los 4 logos
   scenes/shapes.js     azar con semilla y figuras reutilizables (línea, plano, anillo, arco, mancha)
   engine/palette.js    colores y datos del cielo a RGB 0..1 y mezcla de dos paletas
   engine/sky-arc.js    recorrido del sol (u, v) según el ancho y el avance del día (puro)
   engine/legibility.js luminancia máxima legible y límite de color sin cambiar el tono (puro)
   engine/sky-slot.js   caja libre del cielo: fuera de texto, figura, marca y barra (puro)
   engine/sky-chart.js  proyecta un dibujo de estrellas, lo encaja en la caja y lo mezcla entre escenas (puro)
+  engine/sdf.js        mapas de distancias de los logos: cálculo puro y rasterizado diferido por turnos
   engine/gl.js         contexto WebGL2, compilación de shaders y tamaño del lienzo
-  engine/frame.js      encaja la figura en el hueco que deja el CSS y define los topes de puntos
+  engine/frame.js      encaja la figura en el hueco que deja el CSS (o en el sol) y coloca el rótulo
   engine/renderer.js   tipos RenderState / Layer, y orden de las capas
   engine/fronts.js     lista de primeros planos (su orden es el `uKind` del shader) y sus pesos (puro)
-  engine/layers/       una capa por fichero: sky, stars, sky-chart, sea, cloud, foreground
+  engine/layers/       una capa por fichero: sky, stars, sky-chart, sea, cloud-forms, cloud, foreground
   engine/shaders/      un .vert y un .frag por capa; point.frag se comparte entre las de puntos
   steps/transition.js  máquina de pasos: duración de cada fase y valores en cada instante (pura)
   steps/cycle.js       estado puro del ciclo de una escena (`cycleState`: paso, ida/vuelta, reposo)
@@ -46,10 +46,11 @@ src/
   ui/input.js          rueda, dedo y teclado → «una escena más» o «una menos»
   ui/scenes-view.js    qué texto se ve y qué escena pide el `#` de la dirección
   ui/measure.js        lee del DOM el encaje de cada figura, el borde del texto y la barra
+  ui/cloud-clip.js     recortes vivos de las nubes y si el rótulo queda libre del texto
   ui/scene-index.js    barra de franjas: coloca la marca y sigue a la escena visible
   ui/stage.js          busca en el DOM el escenario, las secciones y sus figuras
   ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
-  ui/controls.js       pasos resaltados (`[data-cycle-steps]`) y botones de pausa (`[data-cycle-pause]`)
+  ui/controls.js       pasos (`[data-cycle-steps]`), rótulo (`[data-cloud-caption]`) y pausa (`[data-cycle-pause]`)
   styles/              tokens, base, scenes, scene-actions (botones de la portada), scene-steps (pasos),
                        brand (marca y GitHub), index-bar y scene-page
   layouts/Base.astro   el <html> y <head> comunes, con la marca, los iconos y la miniatura
@@ -71,7 +72,7 @@ tests/
   scene-index.spec.js  pruebas de la barra y de las páginas
   transition.test.js   pruebas de steps/ (Vitest)
   cycle.test.js        pruebas del reloj del ciclo (Vitest)
-  relay.test.js        figura, luz viva, logos, cielo y encaje (Vitest)
+  relay.test.js        esfera solar, logos, SDF, ciclo, cielo y encaje (Vitest)
   sky.test.js          arco del sol, paleta del cielo y límite de contraste (Vitest)
   sky-chart.test.js    proyección, caja libre y mezcla del dibujo del cielo (Vitest)
   care-bears.spec.js   las Osas se pintan sin pisar texto, marca ni barra y se omiten si no caben (Playwright)
@@ -81,8 +82,8 @@ tests/
   fronts.test.js       cada escena tiene su primer plano y los pesos se funden (Vitest)
   sky.spec.js          contraste del cielo bajo el texto con captura, en escritorio y móvil (Playwright)
   links.test.js        validación de `page.links` y `ui.github` (Vitest)
-  relay.spec.js        ciclo, pausa, teclado y preferencias en `relay` (Playwright)
-  relay-layout.spec.js encaje, logo legible y contraste en 7 tamaños (Playwright)
+  relay.spec.js        ciclo, pausa, huecos de logos, rótulo y preferencias en `relay` (Playwright)
+  relay-layout.spec.js encaje, logo legible, contraste real y poco movimiento en 7 tamaños (Playwright)
   motion.spec.js       pausa, pestaña oculta y poco movimiento (Playwright)
   mobile.spec.js       puntos en móvil y encaje en vertical y apaisado (Playwright)
   frame.test.js        qué vista cuenta como pequeña (Vitest)
@@ -101,14 +102,15 @@ en el navegador
                               │                              │ valores del instante
                        steps/wheel.js                        ▼
   DOM ◀─▶ ui/scenes-view.js, ui/measure.js ◀────────── loop.js ──▶ engine/renderer.js ─▶ <canvas>
-  DOM ◀─▶ ui/controls.js (pasos y pausa)                    ▲  │
-                                                       ui/pointer.js └─ steps/cycle.js ─▶ scene.live
+  DOM ◀─▶ ui/controls.js (pasos, rótulo y pausa)            ▲  │
+                                                       ui/pointer.js └─ steps/cycle.js ─▶ cloudForms
 ```
 `engine/` no conoce escenas concretas, `scenes/` no conoce el motor ni `steps/` y `steps/` no toca el
 DOM. La lista y el orden de las capas viven en `engine/renderer.js`
 (decisión [008](decisiones/008-lista-de-capas.md)); añadir o quitar una es un fichero en `layers/` y
-una línea en esa lista. La luz viva de `relay` usa el contrato opcional `live` y un segundo pase
-genérico en `cloud.js` (decisión [013](decisiones/013-animacion-en-escena.md)).
+una línea en esa lista. El mediodía en nubes usa `cloudForms` (decisión
+[019](decisiones/019-nubes-de-mediodia.md)): la capa `cloud-forms` calcula los mapas de distancias de
+los cuatro logos en el navegador, por turnos libres, y los dibuja en un solo quad con un shader.
 
 ## Barra de franjas y páginas
 `scenes/index.js` guarda las seis franjas en orden (`slots`); la barra las pinta todas y solo enlaza
@@ -138,18 +140,23 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
    figura dentro de la caja `[data-figure]` que coloca el CSS, y apunta el borde del texto (derecho en
    columnas, superior en una columna) y la altura de la barra para la máscara de legibilidad.
 3. En cada fotograma `loop.js` avanza el reloj de la transición, pide a `transition.js` de qué escena
-   a cuál va y cuánto de cada cosa (forma, color, texto) y arma un `RenderState`. Si la escena tiene
-   `cycle` y `live`, calcula su estado con `steps/cycle.js`, escribe los puntos vivos en un buffer
-   reutilizable y avisa a `ui/controls.js` del paso activo.
-4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sky-chart` → `sea` → `cloud` →
-   `foreground` (`stars`, `sky-chart`, `sea` y `cloud` con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
-   su VAO y lee solo los campos de `RenderState` que necesita. `sky` dibuja, en este orden, el
+   a cuál va y cuánto de cada cosa (forma, color, texto) y arma un `RenderState`. Si hay una escena
+   con `cloudForms`, calcula su estado con `steps/cycle.js` y `cloudTransition`, avisa a
+   `ui/controls.js` del paso, la pista (`hintStep`) y si toca el rótulo «Coordina», y calcula los
+   recortes del texto y de la sección con `ui/cloud-clip.js`.
+4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sky-chart` → `sea` →
+   `cloud-forms` → `cloud` → `foreground` (`stars`, `sky-chart`, `sea`, `cloud` y `cloud-forms` con
+   mezcla aditiva o premultiplicada). Cada capa usa su programa, su VAO y lee solo los campos de
+   `RenderState` que necesita. `sky` dibuja, en este orden, el
    degradado de tres paradas, las nubes (si `clouds` > 0), el límite de brillo bajo la máscara del
    texto y de la barra, el sol (fuera de la máscara con disco, halo y rayos; dentro, un resplandor
-   suave al 50 % sin disco duro) y la viñeta con dithering fijo; `sky-arc.js` coloca el sol y la
+   suave al 50 % sin disco duro; `uSunCover` lo tapa con las nubes y `uSunBoost` da el destello al
+   entrar o salir) y la viñeta con dithering fijo; `sky-arc.js` coloca el sol y la
    máscara usa el borde que midió `measure.js`. `sea` solo se atenúa en vertical dentro de esa
-   máscara. `cloud` dibuja la mezcla de poses y, si hay, un segundo pase de puntos vivos con el
-   mismo shader.
+   máscara. `cloud-forms` dibuja las nubes de mediodía desde su textura SDF (4 celdas de 128×128,
+   filtros `LINEAR`, una fila) y se recorta con `uClipEdge`, `uClipTop` y la barra.
+   `cloud` dibuja la mezcla de poses y se desvanece por partícula con `uAbsorb` (al entrar en el
+   sol y al salir de él); en mediodía asentado no dibuja ningún vértice (`showCloud` es falso).
 5. `foreground` pinta una forma por franja (rocío, polvo, semillas, destellos, pájaros y
    luciérnagas), calculada en su shader sin buffers ni imágenes (decisión
    [018](decisiones/018-primer-plano.md)). Hay un dibujo por forma con peso: entre dos franjas, dos
@@ -183,13 +190,20 @@ lo desplaza y después cambia de escena. Con zoom de pellizco los gestos son del
 completa. Sin esa clase la página es un documento normal con scroll.
 
 ## Animación continua y pausa
-`relay` tiene `cycle = { ids, stepDuration: 3, restDuration: 2 }`: cuatro pasos (planificar, criticar,
-escribir y revisar) y 2 s de reposo en los que se enciende todo. `steps/cycle.js` devuelve en cada
-instante el paso, la ida/vuelta, el cometa, el anillo y el brillo (`nodeGain`) sin tocar el DOM.
-`relay.live` (creado con `scenes/relay-light.js`) escribe brillo del nodo activo, refuerzo de su ruta,
-cometa y anillo en el buffer de puntos vivos; en reposo o con movimiento reducido enciende los cuatro
-logos, el centro y los hilos. `cycleTime` solo avanza con la escena asentada y sin pausa, y vuelve a 0
-al terminar una transición para que el resaltado y la luz no salten.
+`relay` tiene `cycle = { ids, gatherDuration: 2.4, mergeDuration: 1.5, stepDurations, splitDuration: 2.1 }`:
+15 s exactos en cuatro fases: recoger (las cuatro nubes se encienden por turnos de 0,6 s), fundir
+(se juntan y tapan el sol con rayos), paso (un logo por paso, con Claude Code desprendiéndose y
+el rótulo «Coordina» cuando `solo > 0.55`) y separar. `steps/cycle.js` devuelve en cada instante
+`step`, `rest`, `hintStep`, `phase`, `merge`, `solo`, `shapeA`, `shapeB`, `shapeMix`,
+`activeCorner`, `activeGain` y `reduced` sin tocar el DOM; sanea las duraciones para que el reto de
+cambiar `STEP_DURATIONS` nunca rompa la animación. `cloudTransition` decide la opacidad de las nubes
+(`formsAlpha`), el destello del sol (`sunBoost`), el absorbido (`absorb`) y si se dibuja la nube de
+partículas (`showCloud`). `cycleTime` solo avanza con la escena asentada y sin pausa, y vuelve a 0
+al terminar una transición; `?debug=1&t=<seg>` lo congela en ese instante y fuerza el montaje
+completo. El rótulo «Coordina» es HTML (`relay.coordinator` en `es.json`), se coloca con
+`captionPosition` en `frame.js` y `--cap-x/y` en `ui/controls.js`; con poco movimiento en una
+columna se oculta cuando lo alcanza el texto de `relay` o el de `request`, y fuera de `is-stepped`
+va en `position: fixed`.
 
 Cada escena tiene un botón `[data-cycle-pause]`, un conmutador accesible con `aria-pressed` y
 etiqueta fija («Pausar animación»). Es como `animation-play-state: paused` para todo el lienzo: congela
@@ -219,16 +233,23 @@ export default {
   sky: {
     top: '#…', mid: '#…', bottom: '#…', accent: '#…',
     glow: ['#…', '#…', '#…'],               // 3 colores de los puntos (figura y mar)
-    sun: { x: 0.66, power: 1, color: '#…' }, // avance en el arco, brillo y color
+    sun: { x: 0.66, power: 0.65, color: '#…' }, // avance en el arco, brillo y color
     clouds: 0.4, stars: 0,                  // 0..1: nubes de día y estrellas de noche
     front: 'birds',                         // primer plano de la franja (`engine/fronts.js`)
     cloudShape: { scale: [1.5, 2.2], cover: 0.51, soft: 0.09, tilt: 0, speed: 0.07 }, // tipo y viento
   },
   poses: [plan, critique, write, review],   // una o varias formas seguidas
-  // opcionales para animación continua:
-  skyChart: BEARS,                          // opcional: estrellas y líneas detrás de la figura
-  cycle: { ids: ['planner', 'critic', 'writer', 'reviewer'], stepDuration: 3, restDuration: 2 },
-  live: (out, { cycle, mobile }) => count,  // escribe hasta 2048 puntos (x, y, z, intensidad)
+  // opcionales:
+  skyChart: BEARS,                          // estrellas y líneas detrás de la figura
+  cloudForms: {                             // nubes de mediodía: trazos SVG y reparto
+    shapes: [LOGOS.antigravity, LOGOS.claude, LOGOS.opencode, LOGOS.claudecode],
+    coordinator: 3, corners: [0, 1, 2, 0], steps: [0, 1, 2, 0],
+  },
+  cycle: {
+    ids: ['planner', 'critic', 'writer', 'reviewer'],
+    gatherDuration: 2.4, mergeDuration: 1.5,
+    stepDurations: STEP_DURATIONS, splitDuration: 2.1,
+  },
 };
 // pose(count, seed) → Float32Array(count * 4): x, y, z, tono
 ```
@@ -249,7 +270,9 @@ export default {
   barra, y `legibility.js` calcula `maxLum` a partir de los colores de texto (`--ink`,
   `--ink-muted`, `accent` y, con `cycle`, las tarjetas al 75 %). El respaldo CSS de `Base.astro`
   pasa `top`, `mid`, `bottom` y el acento por la misma función al compilar.
-- `cycle` y `live` son opcionales: `laptop`, `summary`, `request`, `rules` y `care` no los definen y no cambian.
+- Las nubes de mediodía **no se encajan en la caja del CSS**, sino en el sol: `frame.js` recibe el
+  ancla de `sunAt` y centra allí la composición ±1,08 × ±0,92. `cloudForms` y `cycle` son
+  opcionales: `laptop`, `summary`, `request`, `rules` y `care` no los definen y no cambian.
 
 **Añadir una escena:** crear `scenes/<id>.js`, importarla en `scenes/index.js` (su id debe estar en `slots`) y
 escribir su texto en `es.json`. **Quitarla:** borrar esas tres cosas. Ninguna otra escena cambia. Si falta el texto, la
@@ -259,8 +282,9 @@ compilación falla.
 | Situación | Qué pasa |
 |---|---|
 | Sin JS | Todo el texto visible (también los pasos); fondo de CSS; sin clase `has-canvas` |
-| Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS de tres paradas limitado por `legibility.js`. Si se pierde el contexto, se quita `has-canvas` y se sigue en el degradado hasta recargar |
-| `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente); en `relay`, todo encendido y sin pausa |
+| Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS de tres paradas limitado por `legibility.js` y sin rótulo «Coordina». Si se pierde el contexto, se quita `has-canvas`, se destruye la capa de nubes (cancela turnos SDF) y se sigue en el degradado hasta recargar |
+| Mapas SDF aún sin calcular | `formsAlpha = 0`: no se pintan nubes hasta que termina la cuarta celda; `data-cloud-ready` pasa a `true` entonces |
+| `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente); en `relay`, las cuatro esquinas y Claude Code en el centro con rayos suaves, «Coordina» visible y sin pausa |
 | Móvil (ancho < 768 o alto < 500, `isSmallView`) | Menos puntos y logos más densos. Aparte: mar con 96 columnas si es vertical y barra en puntos si es estrecho |
 
 El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha arrancado.
@@ -269,14 +293,15 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | Qué | Objetivo |
 |---|---|
 | JavaScript | menos de 35 KB comprimido |
-| Puntos | 12–16 mil en portátil, 4–6 mil en móvil (la figura: 14 000 y 5 000; más estrellas, mar, primer plano y hasta 1 640 / 720 puntos vivos en `relay`) |
+| Puntos | 12–16 mil en portátil, 4–6 mil en móvil (la figura: 14 000 y 5 000; en mediodía asentado 0, porque las nubes son SDF) |
 | Resolución | `devicePixelRatio` máximo 1,5 |
-| Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta |
+| Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta. El quad de nubes ocupa ~20 % (sin rayos) o ~32 % (con rayos) de la pantalla y hace 7 octavas de ruido como máximo |
 
-Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 puente, 3 relevo, 4 candado, 5 constelación) y la
-pestaña Performance del navegador. `?nowebgl=1` simula el fallo. `npm run icons` regenera los iconos y
-`npm run logos` los puntos de los logos. `npm run check` comprueba tipos y compila; `npm test` prueba
-los pasos, la rueda, el ciclo y la figura con Vitest y después compila y prueba la página con Playwright.
+Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 puente, 3 mediodía, 4 candado, 5 constelación) y la
+pestaña Performance del navegador. `?debug=1&t=<seg>` fija el instante del ciclo de mediodía y `?nowebgl=1` simula el fallo.
+`npm run icons` regenera los iconos y `npm run logos` los trazos de los logos. `npm run check`
+comprueba tipos y compila; `npm test` prueba los pasos, la rueda, el ciclo y los mapas de distancias
+con Vitest y después compila y prueba la página con Playwright.
 
 ## Del push a la web
 Un push a `main` (o `workflow_dispatch`) lanza `.github/workflows/deploy.yml`: comprueba tipos

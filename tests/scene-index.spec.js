@@ -125,40 +125,37 @@ test('la escena inactiva queda inert y su «Más información» no recibe foco',
   expect(errors).toEqual([]);
 });
 
-test('«Más información» abre /summary/ y «Volver» regresa a #summary', async ({ page }) => {
+/** Pulsa un enlace que abre otra pestaña y la devuelve ya cargada.
+ * @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} link */
+async function openInNewTab(page, link) {
+  await expect(link).toHaveAttribute('target', '_blank');
+  const [tab] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+  await tab.waitForLoadState();
+  return tab;
+}
+
+test('«Más información» abre /summary/ en otra pestaña y «Volver» lleva a #summary', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./?debug=1#summary');
   await expectIdle(page);
   const more = page.locator('#summary .scene-more');
   await expect(more).toHaveAttribute('href', /\/workflow-landing\/summary\/$/);
-  await more.click();
-  await expect(page).toHaveURL(/\/summary\/$/);
-  await expect(page).toHaveTitle(`Mañana · ${TAB_TITLE}`);
-  await expect(page.locator('h1')).toHaveText(H2);
-  await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.locator('html')).not.toHaveClass(/is-stepped/);
-
-  await page.locator('.scene-back').click();
+  const tab = await openInNewTab(page, more);
+  await expect(tab).toHaveURL(/\/summary\/$/);
+  await expect(tab).toHaveTitle(`Mañana · ${TAB_TITLE}`);
+  await expect(tab.locator('h1')).toHaveText(H2);
+  await expect(tab.locator('canvas')).toHaveCount(0);
+  await expect(tab.locator('html')).not.toHaveClass(/is-stepped/);
+  // La portada se queda donde estaba.
   await expect(page).toHaveURL(/#summary$/);
-  await expect(page.locator('html')).toHaveClass(/is-stepped/);
-  await expectIdle(page);
-  await expect(page.locator('.index-link[href="#summary"]')).toHaveAttribute('aria-current', 'location');
-  await expectMarkAt(page, 'summary');
-  expect(errors).toEqual([]);
-});
 
-test('page.goBack desde /summary/ vuelve a summary', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('./?debug=1#summary');
-  await expectIdle(page);
-  await page.locator('#summary .scene-more').click();
-  await expect(page).toHaveURL(/\/summary\/$/);
-  await page.goBack();
-  await expect(page).toHaveURL(/#summary$/);
-  await expect(page.locator('html')).toHaveClass(/is-stepped/);
-  await expectIdle(page);
-  await expect(page.locator('.index-link[href="#summary"]')).toHaveAttribute('aria-current', 'location');
-  await expectMarkAt(page, 'summary');
+  await expect(tab.locator('.scene-back')).not.toHaveAttribute('target');
+  await tab.locator('.scene-back').click();
+  await expect(tab).toHaveURL(/#summary$/);
+  await expect(tab.locator('html')).toHaveClass(/is-stepped/);
+  await expectIdle(tab);
+  await expect(tab.locator('.index-link[href="#summary"]')).toHaveAttribute('aria-current', 'location');
+  await expectMarkAt(tab, 'summary');
   expect(errors).toEqual([]);
 });
 
@@ -176,20 +173,14 @@ test('pulsar Mediodía lleva a #relay y su «Más información» abre /relay/', 
 
   const more = page.locator('#relay .scene-more');
   await expect(more).toHaveAttribute('href', /\/workflow-landing\/relay\/$/);
-  await more.click();
-  await expect(page).toHaveURL(/\/relay\/$/);
-  await expect(page).toHaveTitle(`Mediodía · ${TAB_TITLE}`);
-  await expect(page.locator('h1')).toHaveText(H3);
-  await expect(page.locator('.scene-steps li')).toHaveCount(4);
-  await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.locator('html')).not.toHaveClass(/is-stepped/);
-
-  await page.locator('.scene-back').click();
+  const tab = await openInNewTab(page, more);
+  await expect(tab).toHaveURL(/\/relay\/$/);
+  await expect(tab).toHaveTitle(`Mediodía · ${TAB_TITLE}`);
+  await expect(tab.locator('h1')).toHaveText(H3);
+  await expect(tab.locator('.scene-steps li')).toHaveCount(4);
+  await expect(tab.locator('canvas')).toHaveCount(0);
+  await expect(tab.locator('html')).not.toHaveClass(/is-stepped/);
   await expect(page).toHaveURL(/#relay$/);
-  await expect(page.locator('html')).toHaveClass(/is-stepped/);
-  await expectIdle(page);
-  await expect(relay).toHaveAttribute('aria-current', 'location');
-  await expectMarkAt(page, 'relay');
   expect(errors).toEqual([]);
 });
 

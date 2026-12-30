@@ -8,7 +8,7 @@ https://brunobuendialegaz.github.io/workflow-landing/
 - 00–04b: motor WebGL2, `laptop`, `summary`, pasos por tiempo, barra, páginas, pruebas y Pages.
 - 05–06: `relay` (Cisne con logos, luz continua), pausa en todas y ajustes de móvil.
 - 07–09: `request` (puente), `rules` (candado), `care` (constelación). Publicado.
-- Marca y GitHub enlazados arriba a la derecha (`page.links`); fuera el enlace de `care`. 54 + 39.
+- Marca y GitHub enlazados arriba a la derecha (`page.links`); fuera el de `care`. Con «Más información», abren pestaña nueva. 54 + 38.
 
 ## Decisiones
 - Astro, WebGL2 a mano, JS con JSDoc, GitHub Pages (`docs/decisiones/`, 001–015).

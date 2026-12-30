@@ -30,14 +30,14 @@ test('la marca y GitHub salen en todas las páginas sin pisar el texto ni la fig
       await expect(home).toBeVisible();
       await expect(home).toHaveAttribute('href', PORTFOLIO);
       await expect(home.locator('svg')).toBeVisible();
-      await expect(home).not.toHaveAttribute('target');
-      await expect(home).not.toHaveAttribute('rel');
+      await expect(home).toHaveAttribute('target', '_blank');
+      await expect(home).toHaveAttribute('rel', 'noopener');
       await expect(github).toBeVisible();
       await expect(github).toHaveAttribute('href', GITHUB);
       await expect(github).toHaveAttribute('aria-label', 'Ver el código en GitHub');
       await expect(github.locator('svg')).toBeVisible();
-      await expect(github).not.toHaveAttribute('target');
-      await expect(github).not.toHaveAttribute('rel');
+      await expect(github).toHaveAttribute('target', '_blank');
+      await expect(github).toHaveAttribute('rel', 'noopener');
       await expect(page.locator('.scene-link')).toHaveCount(0);
       await expect(page.locator('main')).not.toContainText('Ver el código en GitHub');
       const boxes = await page.evaluate((contentSelector) => {

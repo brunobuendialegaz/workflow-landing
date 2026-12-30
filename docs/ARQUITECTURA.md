@@ -117,6 +117,7 @@ están al principio de `styles/brand.css`: intensidad, distancia a la esquina, `
 que la caja de la figura deja libre arriba, decisión [012](decisiones/012-marca.md)) y `--brand-tap`
 (el área pulsable de cada enlace). Las direcciones están en `page.links` y la etiqueta en `ui.github`;
 `content/link.js` las comprueba al compilar (decisión [015](decisiones/015-enlace-en-escena.md)).
+La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «Volver» se quedan en la misma.
 `public/` se copia tal cual al publicar.
 
 ## Flujo de dibujo

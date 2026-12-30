@@ -393,15 +393,15 @@ test('la marca y el enlace a GitHub están en portada y en care/, y el botón an
     await expect(home).toBeVisible();
     await expect(home).toHaveText('BrunoBDev');
     await expect(home).toHaveAttribute('href', portfolio);
-    await expect(home).not.toHaveAttribute('target');
-    await expect(home).not.toHaveAttribute('rel');
+    await expect(home).toHaveAttribute('target', '_blank');
+    await expect(home).toHaveAttribute('rel', 'noopener');
 
     const code = page.locator('.brand-github');
     await expect(code).toBeVisible();
     await expect(code).toHaveAttribute('href', github);
     await expect(code).toHaveAttribute('aria-label', 'Ver el código en GitHub');
-    await expect(code).not.toHaveAttribute('target');
-    await expect(code).not.toHaveAttribute('rel');
+    await expect(code).toHaveAttribute('target', '_blank');
+    await expect(code).toHaveAttribute('rel', 'noopener');
 
     await expect(page.locator('.scene-link')).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText('Ver el código en GitHub');

@@ -1,5 +1,6 @@
 import { createSky } from './layers/sky.js';
 import { createStars } from './layers/stars.js';
+import { createSkyChart } from './layers/sky-chart.js';
 import { createSea } from './layers/sea.js';
 import { createCloud } from './layers/cloud.js';
 import { createForeground } from './layers/foreground.js';
@@ -31,6 +32,8 @@ import { createForeground } from './layers/foreground.js';
  * @property {Float32Array | null} livePoints  Puntos vivos del fotograma (o null)
  * @property {number} liveCount  Cuántos puntos vivos escribir
  * @property {number} liveAlpha  Opacidad de los puntos vivos (0..1)
+ * @property {import('../scenes/index.js').SkyChart | null} skyChart  Dibujo del cielo activo (o null)
+ * @property {number} skyChartAlpha  Opacidad del dibujo del cielo (0..1)
  */
 
 /** @typedef {{ draw: (state: RenderState) => void }} Layer */
@@ -45,6 +48,7 @@ export function createRenderer(gl, poses) {
   const layers = [
     createSky(gl),
     createStars(gl),
+    createSkyChart(gl),
     createSea(gl),
     createCloud(gl, poses),
     createForeground(gl),

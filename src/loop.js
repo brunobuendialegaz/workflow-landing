@@ -2,6 +2,7 @@ import { MAX_POINTS, MAX_LIVE_POINTS, isSmallView, mixFrame } from './engine/fra
 import { resizeCanvas } from './engine/gl.js';
 import { mixPalette } from './engine/palette.js';
 import { isNarrowLayout } from './engine/sky-arc.js';
+import { layoutChart, mixChart } from './engine/sky-chart.js';
 import { cycleState } from './steps/cycle.js';
 import { measureLayout } from './ui/measure.js';
 
@@ -35,14 +36,12 @@ export function createLoop({
   gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, maxLums, scenes,
   getMotion, isStepped, isPaused, onSettle, onCycle, onFrame, onStatic,
 }) {
-  /** @type {import('./engine/frame.js').Frame[]} */
-  let frames = [];
-  /** @type {number[]} */
-  let edges = [];
+  /** @type {import('./engine/frame.js').Frame[]} */ let frames = [];
+  /** @type {number[]} */ let edges = [];
+  /** @type {(import('./scenes/index.js').SkyChart | null)[]} */ let charts = [];
   let bar = 0;
   let narrow = false;
-  let viewWidth = 0;
-  let viewHeight = 0;
+  let viewWidth = 0, viewHeight = 0;
   let ready = false;
   let raf = 0;
   let lastTs = 0;
@@ -71,6 +70,8 @@ export function createLoop({
     edges = measured.edges;
     bar = measured.bar;
     narrow = isNarrowLayout(viewWidth, viewHeight);
+    charts = scenes.map((s, i) =>
+      s.skyChart ? layoutChart(s.skyChart, measured.skySlots[i], { width: viewWidth, height: viewHeight }, narrow) : null);
   }
 
   /** @returns {import('./engine/renderer.js').RenderState} */
@@ -95,6 +96,7 @@ export function createLoop({
       ? cycleState(motion === 0 ? 0 : cycleTime, textScene.cycle, motion === 0)
       : null;
     if (stepped) onCycle(snap.textScene, cycle ? cycle.step : -1, cycle ? cycle.rest : true);
+    const { chart, alpha } = mixChart(charts, from, to, snap.skyMix);
     let liveCount = 0;
     const liveFn = textScene.live;
     if (liveFn && cycle && liveAlpha > 0) {
@@ -112,6 +114,7 @@ export function createLoop({
       livePoints: liveCount > 0 ? liveBuffer : null,
       liveCount,
       liveAlpha: liveCount > 0 ? liveAlpha : 0,
+      skyChart: chart, skyChartAlpha: alpha,
     };
   }
 

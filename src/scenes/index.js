@@ -34,6 +34,33 @@ import care from './care.js';
  */
 
 /**
+ * Estrella de un dibujo del cielo, en coordenadas ecuatoriales.
+ * @typedef {object} SkyStar
+ * @property {string} id
+ * @property {number} ra  Ascensión recta en horas
+ * @property {number} dec  Declinación en grados
+ * @property {number} mag  Magnitud aparente
+ */
+
+/**
+ * Datos de un dibujo del cielo: estrellas, líneas y cómo encajarlo.
+ * @typedef {object} SkyChartData
+ * @property {readonly SkyStar[]} stars
+ * @property {readonly (readonly [string, string])[]} links
+ * @property {readonly [string, string]} span  Estrellas que marcan el tamaño del dibujo
+ * @property {number} minPx
+ * @property {number} maxPx
+ * @property {{ columns: number, narrow: number }} hours  Hora sidérea por diseño
+ */
+
+/**
+ * Dibujo del cielo ya colocado en pantalla (lo produce engine/sky-chart.js).
+ * @typedef {object} SkyChart
+ * @property {Float32Array} points
+ * @property {Float32Array} lines
+ */
+
+/**
  * Ciclo de animación continua de una escena.
  * @typedef {object} CycleConfig
  * @property {readonly string[]} ids  Orden de los pasos; su longitud es cuántos hay
@@ -69,6 +96,7 @@ import care from './care.js';
  * @property {readonly PoseFn[]} poses
  * @property {CycleConfig} [cycle]
  * @property {LiveFn} [live]
+ * @property {SkyChartData} [skyChart]
  */
 
 // Franjas del día en orden. Para añadir o quitar una, edita solo esto.

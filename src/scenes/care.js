@@ -8,6 +8,7 @@ import {
   writeBlob,
 } from './shapes.js';
 import { STARS, LINES } from './care-stars.js';
+import { BEARS } from './care-bears.js';
 
 /** @typedef {import('./shapes.js').Vec3} Vec3 */
 /** @typedef {readonly [number, number]} Range */
@@ -183,6 +184,7 @@ const care = {
     cloudShape: { scale: [0.7, 7.5], cover: 0.52, soft: 0.16, tilt: 0.22, speed: 0.09 },
   },
   poses: [pose],
+  skyChart: BEARS,
 };
 
 export default care;

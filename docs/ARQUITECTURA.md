@@ -3,7 +3,7 @@
 > Estado: **las seis escenas (`laptop`, `summary`, `request`, `relay`, `rules`, `care`); un toque lanza
 > la transición y `relay` tiene luz continua con pausa** (tareas 04c y 05); pausa en todas y ajustes de
 > móvil (06); `request` (07), `rules` (08) y `care` (09); la marca enlaza al portfolio y GitHub está a su
-> lado, en todas las páginas. Lo marcado como (pendiente) aún no existe.
+> lado, en todas las páginas; la noche dibuja las dos Osas (09e). Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
@@ -25,16 +25,19 @@ src/
   scenes/rules.js      el candado visto de frente: cuerpo, aro, cerradura y halo, `pose()`
   scenes/care.js       la constelación: cómo se dibujan estrellas y líneas, `pose()` y cielo
   scenes/care-stars.js   sus datos: listas `STARS` y `LINES`
+  scenes/care-bears.js   datos de las dos Osas: estrellas reales, líneas y hora sidérea
   scenes/relay-light.js  emisor genérico de luz viva: brillo de nodos, cometa y anillo (puro)
   scenes/relay-logos.js  generado por `scripts/logos.js`: puntos enteros de los 4 logos
   scenes/shapes.js     azar con semilla y figuras reutilizables (línea, plano, anillo, arco, mancha)
   engine/palette.js    colores y datos del cielo a RGB 0..1 y mezcla de dos paletas
   engine/sky-arc.js    recorrido del sol (u, v) según el ancho y el avance del día (puro)
   engine/legibility.js luminancia máxima legible y límite de color sin cambiar el tono (puro)
+  engine/sky-slot.js   caja libre del cielo: fuera de texto, figura, marca y barra (puro)
+  engine/sky-chart.js  proyecta un dibujo de estrellas, lo encaja en la caja y lo mezcla entre escenas (puro)
   engine/gl.js         contexto WebGL2, compilación de shaders y tamaño del lienzo
   engine/frame.js      encaja la figura en el hueco que deja el CSS y define los topes de puntos
   engine/renderer.js   tipos RenderState / Layer, y orden de las capas
-  engine/layers/       una capa por fichero: sky, stars, sea, cloud, foreground
+  engine/layers/       una capa por fichero: sky, stars, sky-chart, sea, cloud, foreground
   engine/shaders/      un .vert y un .frag por capa; point.frag se comparte entre las de puntos
   steps/transition.js  máquina de pasos: duración de cada fase y valores en cada instante (pura)
   steps/cycle.js       estado puro del ciclo de una escena (`cycleState`: paso, ida/vuelta, reposo)
@@ -69,6 +72,8 @@ tests/
   cycle.test.js        pruebas del reloj del ciclo (Vitest)
   relay.test.js        figura, luz viva, logos, cielo y encaje (Vitest)
   sky.test.js          arco del sol, paleta del cielo y límite de contraste (Vitest)
+  sky-chart.test.js    proyección, caja libre y mezcla del dibujo del cielo (Vitest)
+  care-bears.spec.js   las Osas se pintan sin pisar texto, marca ni barra y se omiten si no caben (Playwright)
   request.test.js      figura del puente: total, determinismo, NaN y límites (Vitest)
   rules.test.js        figura del candado, `writeArc` y límite de contraste del cielo (Vitest)
   care.test.js         constelación y límite de contraste del cielo (Vitest)
@@ -134,8 +139,8 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
    a cuál va y cuánto de cada cosa (forma, color, texto) y arma un `RenderState`. Si la escena tiene
    `cycle` y `live`, calcula su estado con `steps/cycle.js`, escribe los puntos vivos en un buffer
    reutilizable y avisa a `ui/controls.js` del paso activo.
-4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sea` → `cloud` →
-   `foreground` (las cuatro últimas con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
+4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sky-chart` → `sea` → `cloud` →
+   `foreground` (las cinco últimas con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
    su VAO y lee solo los campos de `RenderState` que necesita. `sky` dibuja, en este orden, el
    degradado de tres paradas, las nubes (si `clouds` > 0), el límite de brillo bajo la máscara del
    texto y de la barra, el sol (fuera de la máscara con disco, halo y rayos; dentro, un resplandor
@@ -146,6 +151,14 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
 5. `ui/pointer.js` escucha `pointermove`, `pointerdown`, las sueltas y `blur`. Suaviza con `dt` el
    parallax y el empuje; si no hay puntero (o el ratón lleva 1,5 s quieto) vuelve a un balanceo
    automático lento.
+
+## Dibujos en el cielo
+Una escena puede declarar `skyChart`: estrellas (ascensión recta, declinación y magnitud), líneas,
+horas y tamaños. Solo son datos (decisión [017](decisiones/017-dibujos-en-el-cielo.md)). Al medir,
+`sky-slot.js` busca la caja libre (a la derecha de la figura en columnas; a la izquierda de la marca en
+vertical) y `sky-chart.js` gira el cielo a la hora de esa composición y lo encaja como un
+`object-fit: contain`. Si el tamaño queda por debajo de `minPx`, no se pinta. La capa solo sube los
+puntos a la tarjeta gráfica cuando se vuelve a medir.
 
 ## De un toque a la figura
 ```text
@@ -205,6 +218,7 @@ export default {
   },
   poses: [plan, critique, write, review],   // una o varias formas seguidas
   // opcionales para animación continua:
+  skyChart: BEARS,                          // opcional: estrellas y líneas detrás de la figura
   cycle: { ids: ['planner', 'critic', 'writer', 'reviewer'], stepDuration: 3, restDuration: 2 },
   live: (out, { cycle, mobile }) => count,  // escribe hasta 2048 puntos (x, y, z, intensidad)
 };

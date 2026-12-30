@@ -1,8 +1,9 @@
 import vertSrc from '../shaders/cloud-forms.vert.glsl?raw';
 import fragSrc from '../shaders/cloud-forms.frag.glsl?raw';
+import noiseSrc from '../shaders/noise.glsl?raw';
 import { createProgram } from '../gl.js';
 import { sunAt } from '../sky-arc.js';
-import { SDF_CELL, scheduleSdfAtlas } from '../sdf.js';
+import { SDF_CELL, SDF_SPREAD, scheduleSdfAtlas } from '../sdf.js';
 
 // Largo máximo de un rayo: el mismo que sale de `reach` en el shader.
 const RAY_REACH = 4.4;
@@ -22,7 +23,7 @@ export function createCloudForms(gl, config, { immediate = false, onReady } = {}
   if (!config) {
     return { draw() {}, isReady: () => true, destroy() {} };
   }
-  const program = createProgram(gl, vertSrc, fragSrc);
+  const program = createProgram(gl, vertSrc, fragSrc.replace('//#include noise', noiseSrc));
   const vao = gl.createVertexArray();
   const tex = gl.createTexture();
   if (!vao || !tex) throw new Error('No se pudo crear la capa de nubes');
@@ -32,8 +33,8 @@ export function createCloudForms(gl, config, { immediate = false, onReady } = {}
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(
-    gl.TEXTURE_2D, 0, gl.R8, width, SDF_CELL, 0, gl.RED, gl.UNSIGNED_BYTE,
-    new Uint8Array(width * SDF_CELL).fill(255)
+    gl.TEXTURE_2D, 0, gl.R16F, width, SDF_CELL, 0, gl.RED, gl.FLOAT,
+    new Float32Array(width * SDF_CELL).fill(SDF_SPREAD)
   );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -49,7 +50,7 @@ export function createCloudForms(gl, config, { immediate = false, onReady } = {}
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.texSubImage2D(
         gl.TEXTURE_2D, 0, index * SDF_CELL, 0, SDF_CELL, SDF_CELL,
-        gl.RED, gl.UNSIGNED_BYTE, data
+        gl.RED, gl.FLOAT, data
       );
     },
     onDone() {

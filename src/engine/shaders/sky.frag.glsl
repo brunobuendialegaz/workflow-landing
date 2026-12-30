@@ -13,6 +13,7 @@ uniform float uSunPower;
 uniform float uClouds;
 uniform vec3 uCloudForm; // escala x, escala y, inclinación
 uniform vec2 uCloudEdge; // cobertura, suavidad
+uniform float uCloudWhite;
 uniform float uDrift;
 uniform float uNarrow;
 uniform float uEdge;
@@ -76,6 +77,8 @@ void main() {
   vec2 toSun = p - vec2(uSun.x * asp, uSun.y);
   float d = length(toSun);
 
+  float whiteCloud = 0.0; // cuánta nube blanca hay en este píxel
+
   // Nubes: se saltan si no hay; ni bajo v = 0.12 ni en la esquina de la marca.
   if (uClouds > 0.001 && uv.y > 0.12) {
     float quiet = mix(
@@ -91,9 +94,19 @@ void main() {
       float warp = 0.45 * n(cp * 2.0 + vec2(uTime * 0.07, -uTime * 0.05));
       float body = smoothstep(uCloudEdge.x - uCloudEdge.y, uCloudEdge.x + uCloudEdge.y, fbm4(cp + warp));
       float cl = body * uClouds * quiet * smoothstep(0.12, 0.4, uv.y);
+      // Las blancas se deshacen antes de llegar al texto: oscurecidas se veían grises.
+      float away = mix(
+        smoothstep(uEdge, uEdge + 0.3, uv.x),
+        smoothstep(uEdge, uEdge + 0.16, uv.y),
+        uNarrow
+      );
+      cl *= mix(1.0, away, uCloudWhite);
       if (cl > 0.001) {
-        vec3 cloud = mix(vec3(0.86, 0.9, 1.0), uAccent, exp(-d * 1.7)) * (1.0 - 0.16 * body);
-        color = mix(color, cloud, min(1.0, cl * 0.95));
+        vec3 tint = mix(vec3(0.86, 0.9, 1.0), uAccent, exp(-d * 1.7));
+        vec3 cloud = mix(tint, vec3(0.98, 0.99, 1.0), 0.9 * uCloudWhite) * (1.0 - mix(0.16, 0.03, uCloudWhite) * body);
+        float cover = min(1.0, cl * 0.95);
+        color = mix(color, cloud, cover);
+        whiteCloud = cover * uCloudWhite;
       }
     }
   }
@@ -106,12 +119,14 @@ void main() {
   );
   float barMask = 1.0 - smoothstep(uBar, uBar + 0.14, uv.y);
   float mask = max(textMask, barMask);
-  if (mask > 0.001) {
+  // Una nube blanca ya no llega al texto, así que ahí fuera no se oscurece.
+  float dim = mix(mask, barMask, smoothstep(0.0, 0.3, whiteCloud));
+  if (dim > 0.001) {
     vec3 lin = toLinear(clamp(color, 0.0, 1.0));
     float lum = luminance(lin);
     if (lum > uMaxLum) {
       vec3 limited = toSrgb(lin * (uMaxLum / max(lum, 1e-5)));
-      color = mix(color, limited, mask);
+      color = mix(color, limited, dim);
     }
   }
 

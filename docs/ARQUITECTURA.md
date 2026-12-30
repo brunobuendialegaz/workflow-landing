@@ -39,7 +39,8 @@ src/
   engine/renderer.js   tipos RenderState / Layer, y orden de las capas
   engine/fronts.js     lista de primeros planos (su orden es el `uKind` del shader) y sus pesos (puro)
   engine/layers/       una capa por fichero: sky, stars, sky-chart, sea, cloud-forms, cloud, foreground
-  engine/shaders/      un .vert y un .frag por capa; point.frag se comparte entre las de puntos
+  engine/shaders/      un .vert y un .frag por capa; point.frag se comparte entre las de puntos y
+                       noise.glsl (ruido suave) se inserta donde haya `//#include noise`
   steps/transition.js  máquina de pasos: duración de cada fase y valores en cada instante (pura)
   steps/cycle.js       estado puro del ciclo de una escena (`cycleState`: paso, ida/vuelta, reposo)
   steps/wheel.js       separa un gesto de rueda o panel táctil de su inercia (pura)
@@ -153,8 +154,10 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
    suave al 50 % sin disco duro; `uSunCover` lo tapa con las nubes y `uSunBoost` da el destello al
    entrar o salir) y la viñeta con dithering fijo; `sky-arc.js` coloca el sol y la
    máscara usa el borde que midió `measure.js`. `sea` solo se atenúa en vertical dentro de esa
-   máscara. `cloud-forms` dibuja las nubes de mediodía desde su textura SDF (4 celdas de 128×128,
-   filtros `LINEAR`, una fila). Las nubes se recortan con `uClipEdge`, `uClipTop` y la barra; los
+   máscara. `cloud-forms` dibuja las nubes de mediodía desde su textura SDF (4 celdas de 192×192 en
+   `R16F`, filtros `LINEAR`, una fila; guarda distancias con decimales y parte de la cobertura suave
+   del trazo, para que el borde no salga en dientes de sierra). El contorno se mueve desplazando el
+   punto consultado, menos cuanto más pequeña es la nube. Las nubes se recortan con `uClipEdge`, `uClipTop` y la barra; los
    rayos pasan por encima del texto y de la barra.
    `cloud` dibuja la mezcla de poses y se desvanece por partícula con `uAbsorb` (al entrar en el
    sol y al salir de él); en mediodía asentado no dibuja ningún vértice (`showCloud` es falso).
@@ -266,7 +269,8 @@ export default {
   colores, `sun.x`, `sunPower`, `clouds`, `stars` y los pesos de `front` con el mismo `skyMix` y la posición del sol se
   calcula después.
   `sky.cloudShape` da a cada franja su tipo de nube (tamaño, cobertura, borde, inclinación y
-  viento). El avance del viento se acumula en `layers/sky.js` para que cambiar de franja no dé saltos.
+  viento); con `white` son cúmulos blancos, que se deshacen antes de llegar al texto en vez de
+  oscurecerse. El avance del viento se acumula en `layers/sky.js` para que cambiar de franja no dé saltos.
 - La máscara de legibilidad no es un dato de la escena: `measure.js` mide el borde del texto y la
   barra, y `legibility.js` calcula `maxLum` a partir de los colores de texto (`--ink`,
   `--ink-muted`, `accent` y, con `cycle`, las tarjetas al 75 %). El respaldo CSS de `Base.astro`

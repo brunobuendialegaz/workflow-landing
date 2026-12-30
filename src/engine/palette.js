@@ -15,6 +15,7 @@ import { frontWeights } from './fronts.js';
  * @property {number[]} front   Pesos de los seis primeros planos
  * @property {Rgb} cloudForm    Escala x, escala y e inclinación
  * @property {Rgb} cloudEdge    Cobertura, suavidad del borde y velocidad
+ * @property {number} cloudWhite 0..1: nubes blancas, sin sombra propia y menos apagadas junto al texto
  * @property {number} stars
  */
 
@@ -57,6 +58,7 @@ export function toPalette(sky) {
     clouds: sky.clouds,
     cloudForm: [sky.cloudShape.scale[0], sky.cloudShape.scale[1], sky.cloudShape.tilt],
     cloudEdge: [sky.cloudShape.cover, sky.cloudShape.soft, sky.cloudShape.speed],
+    cloudWhite: sky.cloudShape.white ?? 0,
     stars: sky.stars,
     front: frontWeights(sky.front),
   };
@@ -98,6 +100,7 @@ export function mixPalette(a, b, t) {
     clouds: mixNumber(a.clouds, b.clouds, t),
     cloudForm: mixRgb(a.cloudForm, b.cloudForm, t),
     cloudEdge: mixRgb(a.cloudEdge, b.cloudEdge, t),
+    cloudWhite: mixNumber(a.cloudWhite, b.cloudWhite, t),
     stars: mixNumber(a.stars, b.stars, t),
     front: a.front.map((v, i) => mixNumber(v, b.front[i], t)),
   };

@@ -28,6 +28,7 @@ export function createSky(gl) {
     clouds: gl.getUniformLocation(program, 'uClouds'),
     cloudForm: gl.getUniformLocation(program, 'uCloudForm'),
     cloudEdge: gl.getUniformLocation(program, 'uCloudEdge'),
+    cloudWhite: gl.getUniformLocation(program, 'uCloudWhite'),
     drift: gl.getUniformLocation(program, 'uDrift'),
     narrow: gl.getUniformLocation(program, 'uNarrow'),
     edge: gl.getUniformLocation(program, 'uEdge'),
@@ -62,6 +63,7 @@ export function createSky(gl) {
       gl.uniform1f(u.clouds, palette.clouds);
       gl.uniform3f(u.cloudForm, palette.cloudForm[0], palette.cloudForm[1], palette.cloudForm[2]);
       gl.uniform2f(u.cloudEdge, palette.cloudEdge[0], palette.cloudEdge[1]);
+      gl.uniform1f(u.cloudWhite, palette.cloudWhite);
       gl.uniform1f(u.drift, drift);
       gl.uniform1f(u.narrow, narrow ? 1 : 0);
       gl.uniform1f(u.edge, edge);

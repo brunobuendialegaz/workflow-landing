@@ -46,13 +46,18 @@ describe('relay en nubes', () => {
         ring[y * n + x] = outer && !hole ? 1 : 0;
       }
     }
-    const decode = (b) => ((b / 255 - 0.5) * 2) * 0.75;
     const sdf = maskToSdf(ring, n, 0.75);
-    expect(sdf).toBeInstanceOf(Uint8Array);
+    expect(sdf).toBeInstanceOf(Float32Array);
     expect(sdf).toHaveLength(n * n);
-    expect(decode(sdf[20 * n + 32])).toBeLessThan(-0.05);
-    expect(decode(sdf[32 * n + 32])).toBeGreaterThan(0.1);
-    expect(decode(sdf[2 * n + 2])).toBeGreaterThan(0.2);
+    expect(sdf[20 * n + 32]).toBeLessThan(-0.05);
+    expect(sdf[32 * n + 32]).toBeGreaterThan(0.1);
+    expect(sdf[2 * n + 2]).toBeGreaterThan(0.2);
+
+    // Un píxel a medio cubrir queda justo en el contorno.
+    const half = new Float32Array(n * n).fill(0);
+    half.fill(1, 0, 32 * n);
+    half.fill(0.5, 32 * n, 33 * n);
+    expect(maskToSdf(half, n, 0.75)[32 * n + 10]).toBeCloseTo(0, 5);
 
     const circle = new Uint8Array(n * n);
     for (let y = 0; y < n; y++) {
@@ -61,8 +66,8 @@ describe('relay en nubes', () => {
       }
     }
     const csdf = maskToSdf(circle, n, 0.75);
-    expect(decode(csdf[32 * n + 32])).toBeLessThan(-0.4);
-    expect(decode(csdf[32 * n + 60])).toBeGreaterThan(0.2);
+    expect(csdf[32 * n + 32]).toBeLessThan(-0.4);
+    expect(csdf[32 * n + 60]).toBeGreaterThan(0.2);
 
     const dot = new Uint8Array(25);
     dot[2 * 5 + 2] = 1;

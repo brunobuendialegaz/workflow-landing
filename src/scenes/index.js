@@ -12,6 +12,7 @@ import care from './care.js';
  * @property {number} soft  Anchura del borde difuso
  * @property {number} tilt  Inclinación de los jirones
  * @property {number} speed  Velocidad del viento
+ * @property {number} [white]  0..1: nubes más blancas, para una franja que las quiera luminosas
  */
 
 /**

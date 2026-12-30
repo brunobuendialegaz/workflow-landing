@@ -1,7 +1,8 @@
 # Progreso
 
 ## Estado
-Publicado hasta la 09e.
+Publicado hasta la 09e, con media mañana más blanca y el mediodía con borde suave y en movimiento.
+Falta medir los fps en la Iris Xe con el ajuste final.
 https://brunobuendialegaz.github.io/workflow-landing/
 
 ## Hecho

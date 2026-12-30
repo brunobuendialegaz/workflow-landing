@@ -1,5 +1,5 @@
 // Mapas de distancias de los logos: puro para calcular, navegador para rasterizar.
-export const SDF_CELL = 128;
+export const SDF_CELL = 192;
 export const SDF_SPREAD = 0.75;
 
 /**
@@ -37,12 +37,17 @@ function edt1(f, n, d, v, z) {
  * @returns {Float32Array}
  */
 export function edt2d(mask, n) {
-  const out = new Float32Array(n * n);
+  const grid = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) grid[i] = mask[i] ? 0 : 1e12;
+  return transform(grid, n);
+}
+
+/** Transforma en el sitio una rejilla de distancias iniciales al cuadrado. @param {Float32Array} out @param {number} n */
+function transform(out, n) {
   const f = new Float32Array(n);
   const d = new Float32Array(n);
   const v = new Int32Array(n);
   const z = new Float32Array(n + 1);
-  for (let i = 0; i < n * n; i++) out[i] = mask[i] ? 0 : 1e12;
   for (let x = 0; x < n; x++) {
     for (let y = 0; y < n; y++) f[y] = out[y * n + x];
     edt1(f, n, d, v, z);
@@ -58,23 +63,35 @@ export function edt2d(mask, n) {
 }
 
 /**
- * SDF con signo: negativo dentro, positivo fuera, codificado en 0..255 sobre [-spread, spread].
- * @param {ArrayLike<number | boolean>} inside
+ * SDF con signo: negativo dentro, positivo fuera, recortado a [-spread, spread]. Con decimales:
+ * en 256 niveles el contorno salía escalonado.
+ * `coverage` dice cuánto de cada píxel cae dentro (0..1): los valores intermedios del borde
+ * sitúan el contorno entre píxeles y evitan los dientes de sierra.
+ * @param {ArrayLike<number | boolean>} coverage
  * @param {number} [size]
  * @param {number} [spread]
- * @returns {Uint8Array}
+ * @returns {Float32Array}
  */
-export function maskToSdf(inside, size = SDF_CELL, spread = SDF_SPREAD) {
-  const outside = new Uint8Array(size * size);
-  for (let i = 0; i < outside.length; i++) outside[i] = inside[i] ? 0 : 1;
-  const distOut = edt2d(inside, size);
-  const distIn = edt2d(outside, size);
-  const out = new Uint8Array(size * size);
+export function maskToSdf(coverage, size = SDF_CELL, spread = SDF_SPREAD) {
+  const outer = new Float32Array(size * size);
+  const inner = new Float32Array(size * size);
+  for (let i = 0; i < outer.length; i++) {
+    const a = Number(coverage[i]);
+    // El margen descarta el ruido de los navegadores que alteran el lienzo.
+    if (a > 0.96) inner[i] = 1e12;
+    else if (a < 0.04) outer[i] = 1e12;
+    else {
+      outer[i] = Math.max(0, 0.5 - a) ** 2;
+      inner[i] = Math.max(0, a - 0.5) ** 2;
+    }
+  }
+  transform(outer, size);
+  transform(inner, size);
+  const out = new Float32Array(size * size);
   const half = size / 2;
   for (let i = 0; i < out.length; i++) {
-    const sd = (Math.sqrt(distOut[i]) - Math.sqrt(distIn[i])) / half;
-    const t = Math.max(-1, Math.min(1, sd / spread));
-    out[i] = Math.round((t * 0.5 + 0.5) * 255);
+    const sd = (Math.sqrt(outer[i]) - Math.sqrt(inner[i])) / half;
+    out[i] = Math.max(-spread, Math.min(spread, sd));
   }
   return out;
 }
@@ -85,10 +102,10 @@ let canvas = null;
 let ctx = null;
 
 /**
- * Pinta un trazo SVG en un lienzo de `size × size` y devuelve su máscara.
+ * Pinta un trazo SVG en un lienzo de `size × size` y devuelve cuánto cubre cada píxel (0..1).
  * @param {string} d
  * @param {number} [size]
- * @returns {Uint8Array}
+ * @returns {Float32Array}
  */
 export function rasterizePath(d, size = SDF_CELL) {
   if (!canvas) {
@@ -112,15 +129,15 @@ export function rasterizePath(d, size = SDF_CELL) {
   ctx.fill(new Path2D(d), 'evenodd');
   ctx.restore();
   const px = ctx.getImageData(0, 0, size, size).data;
-  const mask = new Uint8Array(size * size);
-  for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4] > 127 ? 1 : 0;
-  return mask;
+  const coverage = new Float32Array(size * size);
+  for (let i = 0; i < coverage.length; i++) coverage[i] = px[i * 4] / 255;
+  return coverage;
 }
 
 /**
  * Calcula un logo por turno libre y avisa de cada celda. Devuelve cómo cancelar.
  * @param {readonly string[]} shapes
- * @param {{ immediate?: boolean, onCell?: (index: number, data: Uint8Array) => void, onDone?: () => void }} [options]
+ * @param {{ immediate?: boolean, onCell?: (index: number, data: Float32Array) => void, onDone?: () => void }} [options]
  * @returns {() => void}
  */
 export function scheduleSdfAtlas(shapes, { immediate = false, onCell, onDone } = {}) {

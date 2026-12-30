@@ -99,8 +99,8 @@ const request = {
     front: 'seeds',
     top: '#154a92', mid: '#2470ad', bottom: '#2f8064', accent: '#ffdc80',
     glow: /** @type {readonly [string, string, string]} */ (['#ffe08a', '#d6e8f4', '#7fd0ea']),
-    sun: { x: 0.4, power: 0.4, color: '#ffdc80' }, clouds: 0.5, stars: 0,
-    cloudShape: { scale: [2.6, 3.8], cover: 0.55, soft: 0.07, tilt: 0, speed: 0.13 },
+    sun: { x: 0.4, power: 0.4, color: '#ffdc80' }, clouds: 0.8, stars: 0,
+    cloudShape: { scale: [2.6, 3.8], cover: 0.55, soft: 0.07, tilt: 0, speed: 0.13, white: 1 },
   },
   poses: [pose],
 };

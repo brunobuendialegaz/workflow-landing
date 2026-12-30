@@ -165,6 +165,7 @@ const laptop = {
     top: '#0b1222', mid: '#1c2339', bottom: '#4a3f55', accent: '#e8a87c',
     glow: /** @type {readonly [string, string, string]} */ (['#ff8c66', '#b885ff', '#4debf2']),
     sun: { x: -0.12, power: 0, color: '#e8a87c' }, clouds: 0, stars: 1,
+    cloudShape: { scale: [0.9, 4.6], cover: 0.48, soft: 0.14, tilt: 0, speed: 0.045 },
   },
   poses: [pose],
 };

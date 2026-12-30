@@ -11,6 +11,9 @@ uniform float uAspect;
 uniform float uTime;
 uniform float uSunPower;
 uniform float uClouds;
+uniform vec3 uCloudForm; // escala x, escala y, inclinación
+uniform vec2 uCloudEdge; // cobertura, suavidad
+uniform float uDrift;
 uniform float uNarrow;
 uniform float uEdge;
 uniform float uBar;
@@ -81,9 +84,10 @@ void main() {
     float corner = smoothstep(0.62, 0.82, uv.x) * smoothstep(0.68, 0.88, uv.y);
     quiet *= 1.0 - corner;
     if (quiet > 0.001) {
-      vec2 cp = vec2(p.x * 1.5 - uTime * 0.025, uv.y * 2.7);
-      float warp = 0.35 * n(cp * 2.0);
-      float body = smoothstep(0.45, 0.72, fbm4(cp + warp));
+      vec2 cp = vec2(p.x * uCloudForm.x - uDrift, (uv.y - p.x * uCloudForm.z) * uCloudForm.y);
+      // La deformación avanza sola: las nubes cambian de forma mientras pasan.
+      float warp = 0.45 * n(cp * 2.0 + vec2(uTime * 0.07, -uTime * 0.05));
+      float body = smoothstep(uCloudEdge.x - uCloudEdge.y, uCloudEdge.x + uCloudEdge.y, fbm4(cp + warp));
       float cl = body * uClouds * quiet * smoothstep(0.12, 0.4, uv.y);
       if (cl > 0.001) {
         vec3 cloud = mix(vec3(0.86, 0.9, 1.0), uAccent, exp(-d * 1.7)) * (1.0 - 0.16 * body);

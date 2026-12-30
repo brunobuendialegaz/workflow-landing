@@ -6,6 +6,15 @@ import rules from './rules.js';
 import care from './care.js';
 
 /**
+ * @typedef {object} CloudShape
+ * @property {readonly [number, number]} scale  Frecuencia horizontal y vertical: más alta, nube más pequeña
+ * @property {number} cover  Umbral del ruido: más bajo, más nubes
+ * @property {number} soft  Anchura del borde difuso
+ * @property {number} tilt  Inclinación de los jirones
+ * @property {number} speed  Velocidad del viento
+ */
+
+/**
  * Colores y datos del cielo de una escena.
  * @typedef {object} SkyColors
  * @property {string} top
@@ -15,6 +24,7 @@ import care from './care.js';
  * @property {readonly [string, string, string]} glow
  * @property {{ x: number, power: number, color: string }} sun
  * @property {number} clouds  Nubes (0..1)
+ * @property {CloudShape} cloudShape  Tipo de nube
  * @property {number} stars  Estrellas (0..1)
  */
 

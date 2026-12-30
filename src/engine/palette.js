@@ -10,6 +10,8 @@
  * @property {number} sunPower
  * @property {Rgb} sunColor
  * @property {number} clouds
+ * @property {Rgb} cloudForm    Escala x, escala y e inclinación
+ * @property {Rgb} cloudEdge    Cobertura, suavidad del borde y velocidad
  * @property {number} stars
  */
 
@@ -50,6 +52,8 @@ export function toPalette(sky) {
     sunPower: sky.sun.power,
     sunColor: hexToRgb(sky.sun.color),
     clouds: sky.clouds,
+    cloudForm: [sky.cloudShape.scale[0], sky.cloudShape.scale[1], sky.cloudShape.tilt],
+    cloudEdge: [sky.cloudShape.cover, sky.cloudShape.soft, sky.cloudShape.speed],
     stars: sky.stars,
   };
 }
@@ -88,6 +92,8 @@ export function mixPalette(a, b, t) {
     sunPower: mixNumber(a.sunPower, b.sunPower, t),
     sunColor: mixRgb(a.sunColor, b.sunColor, t),
     clouds: mixNumber(a.clouds, b.clouds, t),
+    cloudForm: mixRgb(a.cloudForm, b.cloudForm, t),
+    cloudEdge: mixRgb(a.cloudEdge, b.cloudEdge, t),
     stars: mixNumber(a.stars, b.stars, t),
   };
 }

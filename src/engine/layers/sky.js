@@ -26,16 +26,25 @@ export function createSky(gl) {
     time: gl.getUniformLocation(program, 'uTime'),
     sunPower: gl.getUniformLocation(program, 'uSunPower'),
     clouds: gl.getUniformLocation(program, 'uClouds'),
+    cloudForm: gl.getUniformLocation(program, 'uCloudForm'),
+    cloudEdge: gl.getUniformLocation(program, 'uCloudEdge'),
+    drift: gl.getUniformLocation(program, 'uDrift'),
     narrow: gl.getUniformLocation(program, 'uNarrow'),
     edge: gl.getUniformLocation(program, 'uEdge'),
     bar: gl.getUniformLocation(program, 'uBar'),
     maxLum: gl.getUniformLocation(program, 'uMaxLum'),
   };
 
+  // El avance de las nubes se acumula: multiplicar tiempo por velocidad daría saltos al cambiar de franja.
+  let drift = 0;
+  let last = 0;
+
   return {
     /** @param {RenderState} state */
     draw({ palette, time, aspect, narrow, edge, bar, maxLum }) {
       const [sx, sy] = sunAt(palette.sunX, narrow);
+      drift += (time - last) * palette.cloudEdge[2];
+      last = time;
       gl.disable(gl.BLEND);
       gl.useProgram(program);
       gl.bindVertexArray(vao);
@@ -49,6 +58,9 @@ export function createSky(gl) {
       gl.uniform1f(u.time, time);
       gl.uniform1f(u.sunPower, palette.sunPower);
       gl.uniform1f(u.clouds, palette.clouds);
+      gl.uniform3f(u.cloudForm, palette.cloudForm[0], palette.cloudForm[1], palette.cloudForm[2]);
+      gl.uniform2f(u.cloudEdge, palette.cloudEdge[0], palette.cloudEdge[1]);
+      gl.uniform1f(u.drift, drift);
       gl.uniform1f(u.narrow, narrow ? 1 : 0);
       gl.uniform1f(u.edge, edge);
       gl.uniform1f(u.bar, bar);

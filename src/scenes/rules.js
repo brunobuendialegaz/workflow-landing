@@ -122,6 +122,7 @@ const rules = {
     top: '#3d2766', mid: '#93456f', bottom: '#b4572f', accent: '#ffbd80',
     glow: /** @type {readonly [string, string, string]} */ (['#ffb066', '#ffe2c4', '#ff8a6a']),
     sun: { x: 0.93, power: 0.5, color: '#ffa85c' }, clouds: 0.45, stars: 0,
+    cloudShape: { scale: [0.7, 7.5], cover: 0.52, soft: 0.16, tilt: 0.22, speed: 0.09 },
   },
   poses: [pose],
 };

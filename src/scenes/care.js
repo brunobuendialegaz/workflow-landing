@@ -180,6 +180,7 @@ const care = {
     top: '#0d0a2e', mid: '#17153f', bottom: '#1d1b52', accent: '#b9c8ff',
     glow: /** @type {readonly [string, string, string]} */ (['#dfe6ff', '#9fb2ff', '#6f7fe0']),
     sun: { x: 1.16, power: 0, color: '#ffa85c' }, clouds: 0, stars: 1,
+    cloudShape: { scale: [0.7, 7.5], cover: 0.52, soft: 0.16, tilt: 0.22, speed: 0.09 },
   },
   poses: [pose],
 };

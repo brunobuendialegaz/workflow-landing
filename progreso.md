@@ -7,7 +7,7 @@ https://brunobuendialegaz.github.io/workflow-landing/
 ## Hecho
 - 00–06: motor WebGL2, `laptop`, `summary`, `relay`, barra, páginas, pausa, móvil y Pages.
 - 07–09: `request` (puente), `rules` (candado), `care` (constelación). Publicado.
-- 09b: cielo del día (sol en arco, nubes, estrellas); el mar se queda. Plan y revisión de agentes.
+- 09b: cielo del día (sol en arco, nubes por franja, estrellas); el mar se queda. Plan y revisión de agentes.
 - Marca y GitHub enlazados arriba a la derecha (`page.links`); fuera el de `care`. Con «Más información», abren pestaña nueva. 54 + 38.
 
 ## Decisiones

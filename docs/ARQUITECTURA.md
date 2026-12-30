@@ -201,6 +201,7 @@ export default {
     glow: ['#…', '#…', '#…'],               // 3 colores: portátil, mar y primer plano
     sun: { x: 0.66, power: 1, color: '#…' }, // avance en el arco, brillo y color
     clouds: 0.4, stars: 0,                  // 0..1: nubes de día y estrellas de noche
+    cloudShape: { scale: [1.5, 2.2], cover: 0.51, soft: 0.09, tilt: 0, speed: 0.07 }, // tipo y viento
   },
   poses: [plan, critique, write, review],   // una o varias formas seguidas
   // opcionales para animación continua:
@@ -220,6 +221,8 @@ export default {
   encienden nubes y la capa `stars`. `toPalette` convierte todo a RGB; entre escenas se mezclan
   colores, `sun.x`, `sunPower`, `clouds` y `stars` con el mismo `skyMix` y la posición del sol se
   calcula después.
+  `sky.cloudShape` da a cada franja su tipo de nube (tamaño, cobertura, borde, inclinación y
+  viento). El avance del viento se acumula en `layers/sky.js` para que cambiar de franja no dé saltos.
 - La máscara de legibilidad no es un dato de la escena: `measure.js` mide el borde del texto y la
   barra, y `legibility.js` calcula `maxLum` a partir de los colores de texto (`--ink`,
   `--ink-muted`, `accent` y, con `cycle`, las tarjetas al 75 %). El respaldo CSS de `Base.astro`

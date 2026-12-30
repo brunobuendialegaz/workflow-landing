@@ -75,6 +75,7 @@ const summary = {
     top: '#193f75', mid: '#47608f', bottom: '#a8814f', accent: '#ffd58a',
     glow: /** @type {readonly [string, string, string]} */ (['#ffcf73', '#cdd6e2', '#7eb4f2']),
     sun: { x: 0.08, power: 0.46, color: '#ffd58a' }, clouds: 0.4, stars: 0,
+    cloudShape: { scale: [0.9, 4.6], cover: 0.48, soft: 0.14, tilt: 0, speed: 0.045 },
   },
   poses: [pose],
 };

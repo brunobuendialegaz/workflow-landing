@@ -128,12 +128,12 @@ describe('mixPalette', () => {
   const a = toPalette({
     top: '#000000', mid: '#000000', bottom: '#000000', accent: '#000000',
     glow: ['#000000', '#000000', '#000000'],
-    sun: { x: 0, power: 0, color: '#000000' }, clouds: 0, stars: 0,
+    sun: { x: 0, power: 0, color: '#000000' }, clouds: 0, stars: 0, cloudShape: { scale: [1, 1], cover: 0.5, soft: 0.1, tilt: 0, speed: 0 },
   });
   const b = toPalette({
     top: '#ffffff', mid: '#808080', bottom: '#808080', accent: '#ffffff',
     glow: ['#ffffff', '#ffffff', '#ffffff'],
-    sun: { x: 1, power: 1, color: '#ffffff' }, clouds: 1, stars: 1,
+    sun: { x: 1, power: 1, color: '#ffffff' }, clouds: 1, stars: 1, cloudShape: { scale: [1, 1], cover: 0.5, soft: 0.1, tilt: 0, speed: 0 },
   });
 
   it('en los extremos devuelve la paleta original', () => {

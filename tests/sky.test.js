@@ -64,7 +64,7 @@ describe('paleta del cielo', () => {
     top: color, mid: color, bottom: color, accent: color,
     glow: [color, color, color],
     sun: { x: v, power: v, color },
-    clouds: v, stars: v,
+    clouds: v, stars: v, cloudShape: { scale: [1, 1], cover: 0.5, soft: 0.1, tilt: 0, speed: 0 },
   });
 
   it('dos extremos se devuelven intactos', () => {

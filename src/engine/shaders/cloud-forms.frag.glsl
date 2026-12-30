@@ -26,6 +26,10 @@ in vec2 vUv;
 out vec4 outColor;
 
 const float SPREAD = 0.75;
+// Fuerza de la luz: borde de las nubes, resplandor pegado a ellas y rayos.
+const float RIM = 0.48;
+const float HALO = 0.18;
+const float RAYS = 0.52;
 
 float h(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -130,8 +134,11 @@ void main() {
   float topClip = smoothstep(uClipTop, uClipTop + 0.015, vUv.y);
   float keep = 1.0 - max(max(textClip, barClip), topClip);
 
-  float act;
-  float dBase = noon(vQ, act);
+  // Lejos de las nubes no se consultan los mapas: basta la distancia al centro.
+  float far = smoothstep(0.0, 0.25, max(abs(vQ.x) - 1.12, abs(vQ.y) - 0.95));
+  float act = 0.0;
+  float dBase = length(vQ) - 0.8;
+  if (far < 1.0) dBase = mix(noon(vQ, act), dBase, far);
   float rayW = uReduced > 0.5 ? 0.35 : uMerge * uMerge * uHas;
   vec2 edgeStart = vec2(1.08, 0.92);
   vec2 edge = clamp((abs(vQ) - edgeStart) / max(uExtent - edgeStart, vec2(1e-4)), 0.0, 1.0);
@@ -141,17 +148,21 @@ void main() {
   float ray = 0.0;
   if (rayW > 0.001) {
     vec2 dir = normalize(vQ + 1e-4);
-    float ry = n(dir * 4.5 + vec2(uTime * 0.11, 7.0)) * 0.62
-      + n(dir * 12.0 - vec2(uTime * 0.16, 0.0)) * 0.38;
-    float gloss = pow(smoothstep(0.34, 0.86, ry), 1.6) * exp(-out1 * 0.62)
-      * smoothstep(0.0, 0.22, out1) * 0.62 + exp(-out1 * 7.0) * 0.34;
-    // Los rayos se apagan poco a poco al acercarse al texto, sin corte visible.
-    ray = gloss * rayW * edgeFade * smoothstep(uClipEdge, uClipEdge + 0.08, tc);
+    float ry = n(dir * 4.5 + vec2(uTime * 0.11 + 0.37, 7.41)) * 0.62
+      + n(dir * 12.0 - vec2(uTime * 0.16 + 0.29, 0.53)) * 0.38;
+    float gloss = pow(smoothstep(0.34, 0.86, ry), 1.6) * exp(-out1 * 0.28)
+      * smoothstep(0.0, 0.22, out1) * RAYS + exp(-out1 * 7.0) * HALO;
+    // Cada rayo tiene su largo y se apaga en redondo, antes de llegar al borde del rectángulo.
+    // Un ruido aparte decide el largo, para que no vaya unido al brillo.
+    float reach = mix(1.3, 4.4, smoothstep(0.25, 0.75, n(dir * 7.0 + vec2(31.23, uTime * 0.05 + 3.47))));
+    float len = 1.0 - smoothstep(reach * 0.3, reach, length(vQ));
+    // Pasan por encima del texto y de la barra: solo las nubes se recortan.
+    ray = gloss * rayW * len;
   }
 
   if (dBase > 0.15) {
-    if (ray <= 0.0001 || keep <= 0.0001) discard;
-    outColor = vec4(uSunCol * ray * keep, 0.0);
+    if (ray <= 0.0001) discard;
+    outColor = vec4(uSunCol * ray, 0.0);
     return;
   }
 
@@ -177,14 +188,14 @@ void main() {
   lit = mix(lit, lit * vec3(0.86, 0.9, 1.0), (1.0 - act) * 0.55);
   vec3 shade = mix(
     vec3(0.55, 0.68, 0.87),
-    vec3(0.22, 0.34, 0.55),
+    vec3(0.38, 0.52, 0.74),
     clamp(smoothstep(0.02, -0.3, dd) * 0.85 + (tex - 0.5) * 1.5 - vQ.y * 0.2, 0.0, 1.0)
   );
   vec3 body = mix(lit, shade, smoothstep(0.35, 1.0, m));
   float cover = dens * 0.96 * uHas * edgeFade;
-  float border = exp(-abs(dd) * 26.0) * (m * 0.7 + (1.0 - m) * (0.12 + 0.2 * act))
+  float border = exp(-abs(dd) * 26.0) * (m * RIM + (1.0 - m) * (0.12 + 0.2 * act))
     * uHas * nFade * edgeFade;
 
-  vec3 rgb = body * cover + uSunCol * (border + ray * (1.0 - dens));
-  outColor = vec4(rgb * keep, cover * keep);
+  vec3 rgb = (body * cover + uSunCol * border) * keep + uSunCol * ray * (1.0 - dens);
+  outColor = vec4(rgb, cover * keep);
 }

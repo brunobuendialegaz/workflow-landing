@@ -4,6 +4,9 @@ import { createProgram } from '../gl.js';
 import { sunAt } from '../sky-arc.js';
 import { SDF_CELL, scheduleSdfAtlas } from '../sdf.js';
 
+// Largo máximo de un rayo: el mismo que sale de `reach` en el shader.
+const RAY_REACH = 4.4;
+
 /** @typedef {import('../renderer.js').Layer} Layer */
 /** @typedef {import('../renderer.js').RenderState} RenderState */
 
@@ -89,7 +92,7 @@ export function createCloudForms(gl, config, { immediate = false, onReady } = {}
       if (!ready || !cf || cf.alpha <= 0.001) return;
       const [ux, uy] = sunAt(state.palette.sunX, state.narrow);
       const rayW = cf.reduced ? 0.35 : cf.merge * cf.merge * cf.alpha;
-      const [ex, ey] = rayW > 0.001 ? [1.48, 1.32] : [1.16, 1.0];
+      const [ex, ey] = rayW > 0.001 ? [RAY_REACH, RAY_REACH] : [1.16, 1.0];
       const col = state.palette.sunColor;
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

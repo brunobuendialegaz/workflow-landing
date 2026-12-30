@@ -154,7 +154,8 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
    entrar o salir) y la viñeta con dithering fijo; `sky-arc.js` coloca el sol y la
    máscara usa el borde que midió `measure.js`. `sea` solo se atenúa en vertical dentro de esa
    máscara. `cloud-forms` dibuja las nubes de mediodía desde su textura SDF (4 celdas de 128×128,
-   filtros `LINEAR`, una fila) y se recorta con `uClipEdge`, `uClipTop` y la barra.
+   filtros `LINEAR`, una fila). Las nubes se recortan con `uClipEdge`, `uClipTop` y la barra; los
+   rayos pasan por encima del texto y de la barra.
    `cloud` dibuja la mezcla de poses y se desvanece por partícula con `uAbsorb` (al entrar en el
    sol y al salir de él); en mediodía asentado no dibuja ningún vértice (`showCloud` es falso).
 5. `foreground` pinta una forma por franja (rocío, polvo, semillas, destellos, pájaros y
@@ -295,7 +296,7 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | JavaScript | menos de 35 KB comprimido |
 | Puntos | 12–16 mil en portátil, 4–6 mil en móvil (la figura: 14 000 y 5 000; en mediodía asentado 0, porque las nubes son SDF) |
 | Resolución | `devicePixelRatio` máximo 1,5 |
-| Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta. El quad de nubes ocupa ~20 % (sin rayos) o ~32 % (con rayos) de la pantalla y hace 7 octavas de ruido como máximo |
+| Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta. El quad de nubes ocupa ~20 % de la pantalla sin rayos y casi toda con ellos; hace 7 octavas de ruido como máximo |
 
 Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 puente, 3 mediodía, 4 candado, 5 constelación) y la
 pestaña Performance del navegador. `?debug=1&t=<seg>` fija el instante del ciclo de mediodía y `?nowebgl=1` simula el fallo.

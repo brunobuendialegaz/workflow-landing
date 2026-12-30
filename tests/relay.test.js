@@ -118,7 +118,7 @@ describe('cielo y encaje', () => {
 
   it('el cielo de mediodía mantiene suave el sol y deja leer el texto', () => {
     expect(relay.sky.glow).toEqual(['#fff18a', '#c8f0ff', '#7ce2f5']);
-    expect(relay.sky.sun.power).toBe(0.65);
+    expect(relay.sky.sun.power).toBe(0.5);
     const topRelay = hexToRgb(relay.sky.top).reduce((a, b) => a + b, 0);
     const topSummary = hexToRgb('#193f75').reduce((a, b) => a + b, 0);
     expect(topRelay).toBeGreaterThan(topSummary);

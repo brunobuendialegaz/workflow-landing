@@ -1,7 +1,7 @@
 # Progreso
 
 ## Estado
-Publicado hasta la 09. De la 09b a la 09e están hechas en local, sin publicar.
+Publicado hasta la 09e.
 https://brunobuendialegaz.github.io/workflow-landing/
 
 ## Hecho

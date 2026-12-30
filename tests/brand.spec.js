@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const PAGES = ['#laptop', '#summary', '#relay', 'laptop/', 'summary/', 'relay/'];
+const PAGES = ['#laptop', '#summary', '#request', '#relay', 'laptop/', 'summary/', 'request/', 'relay/'];
 const SIZES = [
   { width: 1280, height: 720 },
   { width: 960, height: 540 },
@@ -11,7 +11,7 @@ const SIZES = [
 const CONTENT = '[data-figure], .scene-text > *, .scene-page > *';
 
 test('la marca sale en todas las páginas sin pisar el texto ni la figura', async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(240000);
   for (const size of SIZES) {
     await page.setViewportSize(size);
     for (const path of PAGES) {

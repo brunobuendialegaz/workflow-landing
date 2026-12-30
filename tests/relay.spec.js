@@ -76,8 +76,8 @@ test('el ciclo cambia de paso y la pausa congela y sigue al cambiar de escena', 
   await page.keyboard.press('ArrowUp');
   await expect(html).toHaveAttribute('data-busy', 'true');
   await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 25000 });
-  await expect(page).toHaveURL(/#summary$/);
-  await expect(page.locator('#summary [data-cycle-pause]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/#request$/);
+  await expect(page.locator('#request [data-cycle-pause]')).toHaveAttribute('aria-pressed', 'true');
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.index-link[href="#relay"]').click();
   await expect(html).toHaveAttribute('data-busy', 'true');
@@ -102,7 +102,7 @@ test.describe('con reduced motion', () => {
     await expect(html).not.toHaveClass(/is-stepped/);
     await expect(page.locator('#relay [data-cycle-pause]')).toBeHidden();
     await expect(page.locator('.debug-hud')).toContainText('estático');
-    await expect(page.locator('.debug-hud')).toContainText('forma 2.00');
+    await expect(page.locator('.debug-hud')).toContainText('forma 3.00');
     const info = await page.evaluate(() =>
       [...document.querySelectorAll('#relay [data-cycle-steps] li')].map((li) => ({
         opacity: getComputedStyle(li).opacity,

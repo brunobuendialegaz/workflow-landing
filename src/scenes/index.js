@@ -1,5 +1,6 @@
 import laptop from './laptop.js';
 import summary from './summary.js';
+import request from './request.js';
 import relay from './relay.js';
 
 /**
@@ -60,5 +61,5 @@ export const slots = ['laptop', 'summary', 'request', 'relay', 'rules', 'care'];
 
 // Única lista de escenas; el orden lo marca slots.
 /** @type {Scene[]} */
-const list = [laptop, summary, relay];
+const list = [laptop, summary, request, relay];
 export const scenes = list.sort((a, b) => slots.indexOf(a.id) - slots.indexOf(b.id));

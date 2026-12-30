@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const SCENES = ['laptop', 'summary', 'relay'];
+const SCENES = ['laptop', 'summary', 'request', 'relay'];
 
 /** @param {import('@playwright/test').Page} page */
 function trackErrors(page) {
@@ -36,10 +36,10 @@ test('puntos: 5000 en móvil y apaisado bajo, 14000 en escritorio', async ({ pag
   expect(errors).toEqual([]);
 });
 
-test('móvil y apaisado: las tres escenas caben, no se solapan y los botones quedan sobre la barra', async ({
+test('móvil y apaisado: las cuatro escenas caben, no se solapan y los botones quedan sobre la barra', async ({
   page,
 }) => {
-  test.setTimeout(240000);
+  test.setTimeout(360000);
   const errors = trackErrors(page);
   const sizes = [
     { width: 320, height: 568 },

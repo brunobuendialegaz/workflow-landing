@@ -39,9 +39,9 @@ function draws(page) {
   return page.evaluate(() => /** @type {number} */ (window).__draws);
 }
 
-test('el botón de pausa está en las tres escenas', async ({ page }) => {
+test('el botón de pausa está en las cuatro escenas', async ({ page }) => {
   const errors = trackErrors(page);
-  for (const id of ['laptop', 'summary', 'relay']) {
+  for (const id of ['laptop', 'summary', 'request', 'relay']) {
     await page.goto(`./?debug=1&scene=${id}#${id}`);
     await expectIdle(page);
     const pause = page.locator(`#${id} [data-cycle-pause]`);
@@ -50,7 +50,7 @@ test('el botón de pausa está en las tres escenas', async ({ page }) => {
     await expect(pause).toHaveAttribute('aria-label', 'Pausar animación');
     await expect(pause).toHaveAttribute('title', 'Pausar animación');
   }
-  await expect(page.locator('[data-cycle-pause]')).toHaveCount(3);
+  await expect(page.locator('[data-cycle-pause]')).toHaveCount(4);
   expect(errors).toEqual([]);
 });
 
@@ -61,10 +61,10 @@ test('la pausa sigue al cambiar de escena y se quita al volver a pulsar', async 
   const html = page.locator('html');
   const buttons = page.locator('[data-cycle-pause]');
   await expectIdle(page);
-  await expect(buttons).toHaveCount(3);
+  await expect(buttons).toHaveCount(4);
 
   await page.locator('#laptop [data-cycle-pause]').click();
-  for (let i = 0; i < 3; i++) await expect(buttons.nth(i)).toHaveAttribute('aria-pressed', 'true');
+  for (let i = 0; i < 4; i++) await expect(buttons.nth(i)).toHaveAttribute('aria-pressed', 'true');
 
   await page.keyboard.press('ArrowDown');
   await expect(html).toHaveAttribute('data-busy', 'true');
@@ -75,7 +75,7 @@ test('la pausa sigue al cambiar de escena y se quita al volver a pulsar', async 
   await expect(summaryPause).toHaveAttribute('aria-pressed', 'true');
 
   await summaryPause.click();
-  for (let i = 0; i < 3; i++) await expect(buttons.nth(i)).toHaveAttribute('aria-pressed', 'false');
+  for (let i = 0; i < 4; i++) await expect(buttons.nth(i)).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });
 

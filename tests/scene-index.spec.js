@@ -42,13 +42,13 @@ async function expectMarkAt(page, id) {
   expect(delta?.height).toBeLessThan(1.5);
 }
 
-test('la barra tiene seis franjas, tres enlaces y tres apagadas', async ({ page }) => {
+test('la barra tiene seis franjas, cuatro enlaces y dos apagadas', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./?debug=1');
   const nav = page.locator('[data-scene-index]');
   await expect(nav.locator('.index-item')).toHaveCount(6);
-  await expect(nav.locator('.index-link')).toHaveCount(3);
-  await expect(nav.locator('.index-empty')).toHaveCount(3);
+  await expect(nav.locator('.index-link')).toHaveCount(4);
+  await expect(nav.locator('.index-empty')).toHaveCount(2);
   await expect(nav.locator('.index-label')).toHaveText([
     'Alba', 'Mañana', 'Media mañana', 'Mediodía', 'Tarde', 'Noche',
   ]);
@@ -102,6 +102,7 @@ test('la escena inactiva queda inert y su «Más información» no recibe foco',
   await page.goto('./?debug=1');
   await expectIdle(page);
   await expect(page.locator('#summary')).toHaveJSProperty('inert', true);
+  await expect(page.locator('#request')).toHaveJSProperty('inert', true);
   await expect(page.locator('#relay')).toHaveJSProperty('inert', true);
   await expect(page.locator('#laptop')).toHaveJSProperty('inert', false);
   const focused = await page.evaluate(() => {

@@ -1,7 +1,8 @@
 # Arquitectura
 
-> Estado: **tres escenas; un toque lanza la transición y `relay` tiene luz continua con pausa**
-> (tareas 04c y 05); pausa en todas y ajustes de móvil (06). Lo marcado como (pendiente) aún no existe.
+> Estado: **cuatro escenas (`laptop`, `summary`, `request`, `relay`); un toque lanza la transición
+> y `relay` tiene luz continua con pausa** (tareas 04c y 05); pausa en todas, ajustes de móvil (06) y
+> escena `request` (07). Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
@@ -17,6 +18,7 @@ src/
   content/steps.js     ordena los pasos de una escena según `cycle.ids` y falla al compilar si no cuadran
   scenes/index.js      las franjas del día en orden (`slots`), las escenas y el tipo `Scene` (con `cycle` y `live`)
   scenes/<id>.js       una escena: cielo, duración y formas (y `cycle` + `live` si tiene animación continua)
+  scenes/request.js    el puente: dos puntos y un arco entre ellos, `pose()`
   scenes/relay.js      datos del Cisne (coordenadas, ruta de cada rol, logos), `pose()` y ciclo de `relay`
   scenes/relay-light.js  emisor genérico de luz viva: brillo de nodos, cometa y anillo (puro)
   scenes/relay-logos.js  generado por `scripts/logos.js`: puntos enteros de los 4 logos
@@ -59,6 +61,7 @@ tests/
   transition.test.js   pruebas de steps/ (Vitest)
   cycle.test.js        pruebas del reloj del ciclo (Vitest)
   relay.test.js        figura, luz viva, logos, cielo y encaje (Vitest)
+  request.test.js      figura del puente: total, determinismo, NaN y límites (Vitest)
   relay.spec.js        ciclo, pausa, teclado y preferencias en `relay` (Playwright)
   relay-layout.spec.js encaje, logo legible y contraste en 7 tamaños (Playwright)
   motion.spec.js       pausa, pestaña oculta y poco movimiento (Playwright)
@@ -179,7 +182,7 @@ export default {
 // pose(count, seed) → Float32Array(count * 4): x, y, z, tono
 ```
 - Coordenadas de -1 a 1; el motor las adapta a la pantalla. `shapes.js` ofrece `fitPoints`
-  (±0,85 × ±0,68 en `laptop` y `summary`). `relay` llega a x ±1,02 e y ±0,93 para que los logos se lean;
+  (±0,85 × ±0,68 en `laptop`, `summary` y `request`). `relay` llega a x ±1,02 e y ±0,93 para que los logos se lean;
   la perspectiva encoge la figura al 81 % en pantalla.
 - Los puntos van **barajados** con la semilla: dibujar solo los primeros N sigue mostrando la figura.
 - `sky.glow` es una tupla de tres colores hexadecimales en ese orden. El cielo usa `top`,
@@ -187,7 +190,7 @@ export default {
   (`toPalette` en `main.js`).
 - `sky.sparkle` (opcional, 0..1): estrellas teñidas con los dos primeros `glow` y horizonte cálido
   con `accent`. Lo usa la mañana.
-- `cycle` y `live` son opcionales: `laptop` y `summary` no los definen y no cambian.
+- `cycle` y `live` son opcionales: `laptop`, `summary` y `request` no los definen y no cambian.
 
 **Añadir una escena:** crear `scenes/<id>.js`, importarla en `scenes/index.js` (su id debe estar en `slots`) y
 escribir su texto en `es.json`. **Quitarla:** borrar esas tres cosas. Ninguna otra escena cambia. Si falta el texto, la
@@ -211,7 +214,7 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | Resolución | `devicePixelRatio` máximo 1,5 |
 | Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta |
 
-Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 relevo) y la
+Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 puente, 3 relevo) y la
 pestaña Performance del navegador. `?nowebgl=1` simula el fallo. `npm run icons` regenera los iconos y
 `npm run logos` los puntos de los logos. `npm run check` comprueba tipos y compila; `npm test` prueba
 los pasos, la rueda, el ciclo y la figura con Vitest y después compila y prueba la página con Playwright.

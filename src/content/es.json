@@ -26,6 +26,10 @@
     "title": "Un resumen breve antes de empezar.",
     "body": "Reúne en un solo mensaje lo importante de estudios, correo, agenda y actualidad. Sin ruido ni pestañas abiertas: solo lo que necesita atención hoy."
   },
+  "request": {
+    "title": "El encargo llega desde otro equipo.",
+    "body": "Se trabaja en otro equipo y el encargo cruza hasta el ThinkPad. Allí lo recogen los agentes, por un circuito distinto al del asistente."
+  },
   "relay": {
     "title": "Quien critica nunca es quien planificó.",
     "body": "Un modelo coordina y pasa la tarea de mano en mano.",

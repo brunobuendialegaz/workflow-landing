@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 // Literales a propósito: quien aprende debe romperlos y ver fallar la prueba.
 const H1 = 'Un ThinkPad, siempre encendido.';
 const H2 = 'Un resumen breve antes de empezar.';
+const H_REQUEST = 'El encargo llega desde otro equipo.';
 const H3 = 'Quien critica nunca es quien planificó.';
 const TAB_TITLE = 'Un día con mi asistente de IA';
 
@@ -26,7 +27,7 @@ async function expectIdle(page) {
 async function expectTitlesVisible(page) {
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('h1')).toHaveText(H1);
-  for (const [selector, text] of [['#summary h2', H2], ['#relay h2', H3]]) {
+  for (const [selector, text] of [['#summary h2', H2], ['#request h2', H_REQUEST], ['#relay h2', H3]]) {
     await page.locator(selector).scrollIntoViewIfNeeded();
     await expect(page.locator(selector)).toBeVisible();
     await expect(page.locator(selector)).toHaveText(text);
@@ -34,7 +35,7 @@ async function expectTitlesVisible(page) {
   const opacities = await page.evaluate(() =>
     [...document.querySelectorAll('[data-scene]')].map((s) => getComputedStyle(s).opacity)
   );
-  expect(opacities).toEqual(['1', '1', '1']);
+  expect(opacities).toEqual(['1', '1', '1', '1']);
 }
 
 /** @param {import('@playwright/test').Page} page @param {{ x: number, y: number, width: number, height: number }} clip */
@@ -161,9 +162,9 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
 
   await pressAndWait('ArrowDown', '#summary', '1.00');
   await pressAndWait('Home', '#laptop', '0.00');
-  await pressAndWait('End', '#relay', '2.00');
-  await pressAndWait('PageUp', '#summary', '1.00');
-  await pressAndWait('Space', '#relay', '2.00');
+  await pressAndWait('End', '#relay', '3.00');
+  await pressAndWait('PageUp', '#request', '2.00');
+  await pressAndWait('Space', '#relay', '3.00');
 
   await page.evaluate(() => {
     const button = document.createElement('button');
@@ -179,12 +180,12 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
     expect(await busyNow()).toBe('false');
   }
   await expect(page).toHaveURL(/#relay$/);
-  await expect(hud).toContainText('forma 2.00');
+  await expect(hud).toContainText('forma 3.00');
   await page.keyboard.press('ArrowUp');
   await expect(html).toHaveAttribute('data-busy', 'true');
   await expect(html).toHaveAttribute('data-busy', 'false', { timeout: 6000 });
-  await expect(page).toHaveURL(/#summary$/);
-  await expect(hud).toContainText('forma 1.00');
+  await expect(page).toHaveURL(/#request$/);
+  await expect(hud).toContainText('forma 2.00');
 
   // En un campo de formulario o editable no se mueve nada.
   await page.evaluate(() => {
@@ -197,7 +198,7 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
     await page.keyboard.press(key);
     expect(await busyNow()).toBe('false');
   }
-  await expect(page).toHaveURL(/#summary$/);
+  await expect(page).toHaveURL(/#request$/);
 
   await page.evaluate(() => {
     const editable = document.createElement('div');
@@ -210,7 +211,7 @@ test('teclado avanza, retrocede y no secuestra un botón', async ({ page }) => {
     await page.keyboard.press(key);
     expect(await busyNow()).toBe('false');
   }
-  await expect(page).toHaveURL(/#summary$/);
+  await expect(page).toHaveURL(/#request$/);
   expect(errors).toEqual([]);
 });
 
@@ -227,7 +228,7 @@ test('./?debug=1#summary arranca en summary', async ({ page }) => {
   const opacities = await page.evaluate(() =>
     [...document.querySelectorAll('[data-scene]')].map((s) => s.style.opacity)
   );
-  expect(opacities).toEqual(['0', '1', '0']);
+  expect(opacities).toEqual(['0', '1', '0', '0']);
   expect(errors).toEqual([]);
 });
 
@@ -277,7 +278,7 @@ test.describe('con reduced motion', () => {
     await expectTitlesVisible(page);
 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(hud).toContainText('forma 2.00');
+    await expect(hud).toContainText('forma 3.00');
     await page.evaluate(() => window.scrollTo(0, document.querySelector('#summary').offsetTop));
     await expect(hud).toContainText('forma 1.00');
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -299,7 +300,7 @@ test('reduced motion en caliente quita y recupera el modo pasos', async ({ page 
   await expect(html).not.toHaveClass(/is-stepped/);
   expect(await html.getAttribute('data-busy')).toBeNull();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(hud).toContainText('forma 2.00');
+  await expect(hud).toContainText('forma 3.00');
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(hud).toContainText('forma 0.00');
 
@@ -333,12 +334,12 @@ test('webglcontextlost quita has-canvas e is-stepped y deja todo visible', async
     opacities: [...document.querySelectorAll('[data-scene]')].map((s) => getComputedStyle(s).opacity),
   }));
   expect(state.busy).toBe(false);
-  expect(state.opacities).toEqual(['1', '1', '1']);
+  expect(state.opacities).toEqual(['1', '1', '1', '1']);
   await expectTitlesVisible(page);
   expect(errors).toEqual([]);
 });
 
-test('reduced motion: los cielos de laptop, summary y relay se distinguen', async ({ page }) => {
+test('reduced motion: los cielos de laptop, summary, request y relay se distinguen', async ({ page }) => {
   // Si fallase, la paleta de la escena no llegaría al cielo o el scroll no la cambiaría.
   const errors = trackErrors(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -350,11 +351,16 @@ test('reduced motion: los cielos de laptop, summary y relay se distinguen', asyn
   await page.evaluate(() => window.scrollTo(0, document.querySelector('#summary').offsetTop));
   await expect(hud).toContainText('forma 1.00');
   const summary = await meanColor(page, clip);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#request').offsetTop));
   await expect(hud).toContainText('forma 2.00');
+  const request = await meanColor(page, clip);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(hud).toContainText('forma 3.00');
   const relay = await meanColor(page, clip);
   const diff = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   expect(diff(laptop, summary)).toBeGreaterThan(60);
+  expect(diff(summary, request)).toBeGreaterThan(20);
+  expect(diff(request, relay)).toBeGreaterThanOrEqual(30);
   expect(diff(summary, relay)).toBeGreaterThanOrEqual(30);
   expect(errors).toEqual([]);
 });

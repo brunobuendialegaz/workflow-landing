@@ -13,7 +13,6 @@ uniform float uEdge;
 uniform float uBar;
 
 out vec4 vColor;
-out float vSoft;
 
 void main() {
   float col = float(gl_VertexID % uCols);
@@ -37,5 +36,4 @@ void main() {
   gl_PointSize = clamp(5.0 / d, 1.2, 4.5) * uDpr * (1.0 + crest * 0.6);
   float alpha = (0.14 + 0.5 * crest) * (1.0 - smoothstep(3.8, 5.6, d)) * mix(1.0, 0.85, mask);
   vColor = vec4(c, alpha);
-  vSoft = 0.0;
 }

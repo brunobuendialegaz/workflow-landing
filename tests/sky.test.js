@@ -61,6 +61,7 @@ describe('arco del sol', () => {
 
 describe('paleta del cielo', () => {
   const sky = (v, color) => ({
+    front: 'dew',
     top: color, mid: color, bottom: color, accent: color,
     glow: [color, color, color],
     sun: { x: v, power: v, color },

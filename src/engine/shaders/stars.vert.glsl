@@ -7,7 +7,6 @@ uniform vec3 uGlow1;
 uniform float uStars;
 
 out vec4 vColor;
-out float vSoft;
 
 float h(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 
@@ -22,5 +21,4 @@ void main() {
   gl_PointSize = (1.0 + h(id + 4.0) * 2.4) * uDpr * (1.0 + uStars * sparkle * 2.2);
   float alpha = tw * tw * 0.6 * smoothstep(-0.35, 0.3, p.y) * (1.0 + uStars * sparkle * 1.6) * uStars;
   vColor = vec4(color, alpha);
-  vSoft = 0.0;
 }

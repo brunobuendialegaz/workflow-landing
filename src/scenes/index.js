@@ -15,8 +15,14 @@ import care from './care.js';
  */
 
 /**
+ * Forma del primer plano de cada franja.
+ * @typedef {'dew' | 'dust' | 'seeds' | 'flare' | 'birds' | 'fireflies'} Front
+ */
+
+/**
  * Colores y datos del cielo de una escena.
  * @typedef {object} SkyColors
+ * @property {Front} front
  * @property {string} top
  * @property {string} mid
  * @property {string} bottom

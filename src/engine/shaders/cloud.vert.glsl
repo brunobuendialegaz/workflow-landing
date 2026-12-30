@@ -21,7 +21,6 @@ uniform vec3 uGlow1;
 uniform vec3 uGlow2;
 
 out vec4 vColor;
-out float vSoft;
 
 float h(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 
@@ -108,5 +107,4 @@ void main() {
   gl_PointSize = uPointSize * uDpr * depth * mix(0.72, 1.35, tone) * (1.0 + scan * 0.8) * 1.15;
   if (live > 0.0) gl_PointSize = uPointSize * uDpr * depth * mix(0.65, 1.85, tone) * 1.15;
   vColor = vec4(c, min(alpha, 1.0));
-  vSoft = 0.0;
 }

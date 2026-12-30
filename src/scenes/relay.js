@@ -189,6 +189,7 @@ export function pose(count, seed) {
 const relay = {
   id: /** @type {const} */ ('relay'),
   sky: {
+    front: 'flare',
     top: '#1561ac', mid: '#2c86c8', bottom: '#3a9284', accent: '#ffe6a0',
     glow: /** @type {readonly [string, string, string]} */ (['#fff18a', '#c8f0ff', '#7ce2f5']),
     sun: { x: 0.66, power: 0.65, color: '#ffe6a0' }, clouds: 0.4, stars: 0,

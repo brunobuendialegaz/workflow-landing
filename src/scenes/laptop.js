@@ -162,6 +162,7 @@ export function pose(count, seed) {
 const laptop = {
   id: /** @type {const} */ ('laptop'),
   sky: {
+    front: 'dew',
     top: '#0b1222', mid: '#1c2339', bottom: '#4a3f55', accent: '#e8a87c',
     glow: /** @type {readonly [string, string, string]} */ (['#ff8c66', '#b885ff', '#4debf2']),
     sun: { x: -0.12, power: 0, color: '#e8a87c' }, clouds: 0, stars: 1,

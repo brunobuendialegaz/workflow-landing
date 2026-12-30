@@ -3,7 +3,7 @@
 > Estado: **las seis escenas (`laptop`, `summary`, `request`, `relay`, `rules`, `care`); un toque lanza
 > la transición y `relay` tiene luz continua con pausa** (tareas 04c y 05); pausa en todas y ajustes de
 > móvil (06); `request` (07), `rules` (08) y `care` (09); la marca enlaza al portfolio y GitHub está a su
-> lado, en todas las páginas; la noche dibuja las dos Osas (09e). Lo marcado como (pendiente) aún no existe.
+> lado, en todas las páginas; la noche dibuja las dos Osas (09e); cada franja tiene su primer plano (09c). Lo marcado como (pendiente) aún no existe.
 
 ## Idea
 Un toque (rueda, dedo o tecla) pide ir a otra escena. Un reloj anima el paso: se va el texto, los
@@ -37,6 +37,7 @@ src/
   engine/gl.js         contexto WebGL2, compilación de shaders y tamaño del lienzo
   engine/frame.js      encaja la figura en el hueco que deja el CSS y define los topes de puntos
   engine/renderer.js   tipos RenderState / Layer, y orden de las capas
+  engine/fronts.js     lista de primeros planos (su orden es el `uKind` del shader) y sus pesos (puro)
   engine/layers/       una capa por fichero: sky, stars, sky-chart, sea, cloud, foreground
   engine/shaders/      un .vert y un .frag por capa; point.frag se comparte entre las de puntos
   steps/transition.js  máquina de pasos: duración de cada fase y valores en cada instante (pura)
@@ -77,6 +78,7 @@ tests/
   request.test.js      figura del puente: total, determinismo, NaN y límites (Vitest)
   rules.test.js        figura del candado, `writeArc` y límite de contraste del cielo (Vitest)
   care.test.js         constelación y límite de contraste del cielo (Vitest)
+  fronts.test.js       cada escena tiene su primer plano y los pesos se funden (Vitest)
   sky.spec.js          contraste del cielo bajo el texto con captura, en escritorio y móvil (Playwright)
   links.test.js        validación de `page.links` y `ui.github` (Vitest)
   relay.spec.js        ciclo, pausa, teclado y preferencias en `relay` (Playwright)
@@ -140,7 +142,7 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
    `cycle` y `live`, calcula su estado con `steps/cycle.js`, escribe los puntos vivos en un buffer
    reutilizable y avisa a `ui/controls.js` del paso activo.
 4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sky-chart` → `sea` → `cloud` →
-   `foreground` (las cinco últimas con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
+   `foreground` (`stars`, `sky-chart`, `sea` y `cloud` con mezcla aditiva `SRC_ALPHA, ONE`). Cada capa usa su programa,
    su VAO y lee solo los campos de `RenderState` que necesita. `sky` dibuja, en este orden, el
    degradado de tres paradas, las nubes (si `clouds` > 0), el límite de brillo bajo la máscara del
    texto y de la barra, el sol (fuera de la máscara con disco, halo y rayos; dentro, un resplandor
@@ -148,7 +150,12 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
    máscara usa el borde que midió `measure.js`. `sea` solo se atenúa en vertical dentro de esa
    máscara. `cloud` dibuja la mezcla de poses y, si hay, un segundo pase de puntos vivos con el
    mismo shader.
-5. `ui/pointer.js` escucha `pointermove`, `pointerdown`, las sueltas y `blur`. Suaviza con `dt` el
+5. `foreground` pinta una forma por franja (rocío, polvo, semillas, destellos, pájaros y
+   luciérnagas), calculada en su shader sin buffers ni imágenes (decisión
+   [018](decisiones/018-primer-plano.md)). Hay un dibujo por forma con peso: entre dos franjas, dos
+   que se funden. Usa la mezcla `ONE, ONE_MINUS_SRC_ALPHA` para sumar luz o, en pájaros y semillas,
+   tapar. Se atenúa bajo el texto y, en vertical, las formas de abajo suben por encima de él.
+6. `ui/pointer.js` escucha `pointermove`, `pointerdown`, las sueltas y `blur`. Suaviza con `dt` el
    parallax y el empuje; si no hay puntero (o el ratón lleva 1,5 s quieto) vuelve a un balanceo
    automático lento.
 
@@ -186,7 +193,7 @@ al terminar una transición para que el resaltado y la luz no salten.
 
 Cada escena tiene un botón `[data-cycle-pause]`, un conmutador accesible con `aria-pressed` y
 etiqueta fija («Pausar animación»). Es como `animation-play-state: paused` para todo el lienzo: congela
-`time` (mar, balanceo y bokeh) y `cycleTime`, y **sigue puesta al cambiar de escena** hasta que se
+`time` (mar, balanceo y primer plano) y `cycleTime`, y **sigue puesta al cambiar de escena** hasta que se
 vuelve a pulsar (decisión [014](decisiones/014-pausa-en-todas.md)). La transición pedida sí se anima.
 `ui/controls.js` también marca el paso activo en `[data-cycle-steps]`. Los botones solo se muestran
 con `html.is-stepped`: sin JS, sin WebGL o con movimiento reducido no hay pausa y los pasos quedan
@@ -211,9 +218,10 @@ export default {
   id: 'relay',                              // misma clave que en es.json
   sky: {
     top: '#…', mid: '#…', bottom: '#…', accent: '#…',
-    glow: ['#…', '#…', '#…'],               // 3 colores: portátil, mar y primer plano
+    glow: ['#…', '#…', '#…'],               // 3 colores de los puntos (figura y mar)
     sun: { x: 0.66, power: 1, color: '#…' }, // avance en el arco, brillo y color
     clouds: 0.4, stars: 0,                  // 0..1: nubes de día y estrellas de noche
+    front: 'birds',                         // primer plano de la franja (`engine/fronts.js`)
     cloudShape: { scale: [1.5, 2.2], cover: 0.51, soft: 0.09, tilt: 0, speed: 0.07 }, // tipo y viento
   },
   poses: [plan, critique, write, review],   // una o varias formas seguidas
@@ -228,12 +236,12 @@ export default {
   (±0,85 × ±0,68 en `laptop`, `summary`, `request`, `rules` y `care`). `relay` llega a x ±1,02 e y ±0,93 para que los logos se lean;
   la perspectiva encoge la figura al 81 % en pantalla.
 - Los puntos van **barajados** con la semilla: dibujar solo los primeros N sigue mostrando la figura.
-- `sky.glow` es una tupla de tres colores hexadecimales en ese orden. `cloud`, `sea` y `foreground`
+- `sky.glow` es una tupla de tres colores hexadecimales en ese orden. `cloud` y `sea`
   reciben los tres `glow` ya convertidos a RGB (`toPalette` en `main.js`).
 - `sky.top`, `mid` y `bottom` son las tres paradas del degradado; `accent` tiñe las nubes y es el
   color del momento. `sky.sun.x` avanza en el arco único de `sky-arc.js`; `clouds` y `stars` (0..1)
   encienden nubes y la capa `stars`. `toPalette` convierte todo a RGB; entre escenas se mezclan
-  colores, `sun.x`, `sunPower`, `clouds` y `stars` con el mismo `skyMix` y la posición del sol se
+  colores, `sun.x`, `sunPower`, `clouds`, `stars` y los pesos de `front` con el mismo `skyMix` y la posición del sol se
   calcula después.
   `sky.cloudShape` da a cada franja su tipo de nube (tamaño, cobertura, borde, inclinación y
   viento). El avance del viento se acumula en `layers/sky.js` para que cambiar de franja no dé saltos.

@@ -51,7 +51,7 @@ src/
   ui/scene-index.js    barra de franjas: coloca la marca y sigue a la escena visible
   ui/stage.js          busca en el DOM el escenario, las secciones y sus figuras
   ui/pointer.js        puntero y dedo pasivos: posición, parallax y empuje
-  ui/controls.js       pasos (`[data-cycle-steps]`), rótulo (`[data-cloud-caption]`) y pausa (`[data-cycle-pause]`)
+  ui/controls.js       pasos (`[data-cycle-steps]`) y pausa (`[data-cycle-pause]`)
   styles/              tokens, base, scenes, scene-actions (botones de la portada), scene-steps (pasos),
                        brand (marca y GitHub), index-bar y scene-page
   layouts/Base.astro   el <html> y <head> comunes, con la marca, los iconos y la miniatura
@@ -143,7 +143,7 @@ La marca, GitHub y «Más información» abren en pestaña nueva; la barra y «V
 3. En cada fotograma `loop.js` avanza el reloj de la transición, pide a `transition.js` de qué escena
    a cuál va y cuánto de cada cosa (forma, color, texto) y arma un `RenderState`. Si hay una escena
    con `cloudForms`, calcula su estado con `steps/cycle.js` y `cloudTransition`, avisa a
-   `ui/controls.js` del paso, la pista (`hintStep`) y si toca el rótulo «Coordina», y calcula los
+   `ui/controls.js` del paso, la pista (`hintStep`), y calcula los
    recortes del texto y de la sección con `ui/cloud-clip.js`.
 4. `renderer.js` recorre sus capas en orden: `sky` (fondo opaco) → `stars` → `sky-chart` → `sea` →
    `cloud-forms` → `cloud` → `foreground` (`stars`, `sky-chart`, `sea`, `cloud` y `cloud-forms` con
@@ -194,20 +194,17 @@ lo desplaza y después cambia de escena. Con zoom de pellizco los gestos son del
 completa. Sin esa clase la página es un documento normal con scroll.
 
 ## Animación continua y pausa
-`relay` tiene `cycle = { ids, gatherDuration: 2.4, mergeDuration: 1.5, stepDurations, splitDuration: 2.1 }`:
-15 s exactos en cuatro fases: recoger (las cuatro nubes se encienden por turnos de 0,6 s), fundir
-(se juntan y tapan el sol con rayos), paso (un logo por paso, con Claude Code desprendiéndose y
-el rótulo «Coordina» cuando `solo > 0.55`) y separar. `steps/cycle.js` devuelve en cada instante
+`relay` tiene `cycle = { ids, gatherDuration: 2.4, mergeDuration: 2.2, stepDurations, splitDuration: 3 }`:
+unos 20 s en cuatro fases: recoger (las cuatro nubes se encienden por turnos de 0,6 s), fundir
+(se juntan y tapan el sol con rayos), paso (un logo por paso, con Claude Code desprendiéndose) y
+separar. Cada cambio de forma dura 1,4 s (`MORPH` en `cycle.js`). `steps/cycle.js` devuelve en cada instante
 `step`, `rest`, `hintStep`, `phase`, `merge`, `solo`, `shapeA`, `shapeB`, `shapeMix`,
 `activeCorner`, `activeGain` y `reduced` sin tocar el DOM; sanea las duraciones para que el reto de
 cambiar `STEP_DURATIONS` nunca rompa la animación. `cloudTransition` decide la opacidad de las nubes
 (`formsAlpha`), el destello del sol (`sunBoost`), el absorbido (`absorb`) y si se dibuja la nube de
 partículas (`showCloud`). `cycleTime` solo avanza con la escena asentada y sin pausa, y vuelve a 0
 al terminar una transición; `?debug=1&t=<seg>` lo congela en ese instante y fuerza el montaje
-completo. El rótulo «Coordina» es HTML (`relay.coordinator` en `es.json`), se coloca con
-`captionPosition` en `frame.js` y `--cap-x/y` en `ui/controls.js`; con poco movimiento en una
-columna se oculta cuando lo alcanza el texto de `relay` o el de `request`, y fuera de `is-stepped`
-va en `position: fixed`.
+completo.
 
 Cada escena tiene un botón `[data-cycle-pause]`, un conmutador accesible con `aria-pressed` y
 etiqueta fija («Pausar animación»). Es como `animation-play-state: paused` para todo el lienzo: congela
@@ -251,8 +248,8 @@ export default {
   },
   cycle: {
     ids: ['planner', 'critic', 'writer', 'reviewer'],
-    gatherDuration: 2.4, mergeDuration: 1.5,
-    stepDurations: STEP_DURATIONS, splitDuration: 2.1,
+    gatherDuration: 2.4, mergeDuration: 2.2,
+    stepDurations: STEP_DURATIONS, splitDuration: 3,
   },
 };
 // pose(count, seed) → Float32Array(count * 4): x, y, z, tono
@@ -287,9 +284,9 @@ compilación falla.
 | Situación | Qué pasa |
 |---|---|
 | Sin JS | Todo el texto visible (también los pasos); fondo de CSS; sin clase `has-canvas` |
-| Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS de tres paradas limitado por `legibility.js` y sin rótulo «Coordina». Si se pierde el contexto, se quita `has-canvas`, se destruye la capa de nubes (cancela turnos SDF) y se sigue en el degradado hasta recargar |
+| Sin WebGL2, fallo del shader o contexto perdido | Sin `<canvas>`; cielo con un degradado CSS de tres paradas limitado por `legibility.js`. Si se pierde el contexto, se quita `has-canvas`, se destruye la capa de nubes (cancela turnos SDF) y se sigue en el degradado hasta recargar |
 | Mapas SDF aún sin calcular | `formsAlpha = 0`: no se pintan nubes hasta que termina la cuarta celda; `data-cloud-ready` pasa a `true` entonces |
-| `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente); en `relay`, las cuatro esquinas y Claude Code en el centro con rayos suaves, «Coordina» visible y sin pausa |
+| `prefers-reduced-motion` | Fotograma fijo y montado; scroll normal y la figura cambia de golpe; sin desvíos ni reacción al puntero (también al cambiarlo en caliente); en `relay`, las cuatro esquinas y Claude Code en el centro con rayos suaves y sin pausa |
 | Móvil (ancho < 768 o alto < 500, `isSmallView`) | Menos puntos y logos más densos. Aparte: mar con 96 columnas si es vertical y barra en puntos si es estrecho |
 
 El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha arrancado.

@@ -41,10 +41,10 @@ describe('cycleState', () => {
     expect(cycleState(3.8, FIX, false).merge).toBe(1);
     expect(cycleState(3.91, FIX, false)).toMatchObject({ phase: 'step', step: 0, shapeMix: 1 });
     expect(cycleState(3.91, FIX, false).solo).toBeLessThan(0.01);
-    expect(cycleState(4.5, FIX, false).solo).toBe(1);
+    expect(cycleState(5, FIX, false).solo).toBe(1);
     expect(cycleState(6.16, FIX, false)).toMatchObject({ step: 1, shapeA: 0, shapeB: 1 });
     expect(cycleState(6.16, FIX, false).shapeMix).toBeLessThan(0.05);
-    expect(cycleState(6.65, FIX, false).shapeMix).toBe(1);
+    expect(cycleState(7.2, FIX, false).shapeMix).toBe(1);
     const split = cycleState(12.9 + 0.7, FIX, false);
     expect(split).toMatchObject({ phase: 'split', step: -1, rest: true, hintStep: 3 });
     expect(split).toMatchObject({ shapeA: 3, shapeB: 3, shapeMix: 1 });

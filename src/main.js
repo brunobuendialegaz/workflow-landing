@@ -97,8 +97,8 @@ function start() {
     loop = createLoop({
       gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, maxLums, scenes,
       getMotion: () => motion, isStepped: () => stepped, isPaused: controls.isPaused,
-      onSettle: syncHash, onCycle: controls.setCycle, onCaption: controls.setCaption,
-      onCaptionPos: controls.setCaptionPos, debugTime,
+      onSettle: syncHash, onCycle: controls.setCycle,
+      debugTime,
       onFrame: (now, pts, form) => hud?.tick(now, pts, form),
       onStatic: (pts, form) => hud?.status(`estático · ${pts} pts`, form),
     });

@@ -1,4 +1,4 @@
-// Recortes de las nubes de mediodía y visibilidad del rótulo según el texto que tapan.
+// Recortes de las nubes de mediodía según el texto, la barra y la sección.
 
 /** @param {number} v @returns {number} */
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -23,21 +23,4 @@ export function cloudClip({ sectionEls, sceneIndex, narrow, motion, stepped, edg
     if (rect) clipTop = clamp01(1 - rect.top / viewHeight);
   }
   return { clipEdge, clipTop };
-}
-
-/**
- * ¿El rótulo del coordinador queda libre del texto de su sección o de la anterior?
- * @param {readonly HTMLElement[]} sectionEls
- * @param {number} cloudIndex
- * @returns {boolean}
- */
-export function captionClear(sectionEls, cloudIndex) {
-  const cap = sectionEls[cloudIndex]?.querySelector('[data-cloud-caption]')?.getBoundingClientRect();
-  if (!cap) return true;
-  return ![cloudIndex - 1, cloudIndex].some((i) => {
-    const txt = sectionEls[i]?.querySelector('.scene-text')?.getBoundingClientRect();
-    return Boolean(
-      txt && txt.left < cap.right && txt.right > cap.left && txt.top < cap.bottom && txt.bottom > cap.top
-    );
-  });
 }

@@ -27,3 +27,6 @@ sol queda arriba y hay menos sitio para las nubes. La luz viva solo queda en el 
 
 **Ajuste al verlo.** La luz se suavizó y los rayos se alargaron con largos distintos. Los rayos
 pueden cruzar el texto, la barra y la marca; las nubes no. El contraste bajo el texto sigue a 3:1.
+
+**Cambio (31-12-2026).** Se quita el rótulo «Coordina» y los cambios de forma van más despacio: la
+vuelta pasa de 15 a unos 20 segundos.

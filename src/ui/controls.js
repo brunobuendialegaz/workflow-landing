@@ -1,7 +1,7 @@
-// Pasos resaltados, rótulo del coordinador y botón de pausa: sirve para cualquier escena.
+// Pasos resaltados y botón de pausa: sirve para cualquier escena.
 
 /**
- * Sincroniza `[data-cycle-steps]`, `[data-cloud-caption]` y `[data-cycle-pause]` de cada sección.
+ * Sincroniza `[data-cycle-steps]` y `[data-cycle-pause]` de cada sección.
  * La pausa sobrevive a los cambios de escena (y a un cambio en caliente de
  * movimiento reducido); solo se quita al pulsar otra vez o al destruir.
  * El paso activo se guarda aquí; el bucle avisa en cada fotograma mientras hay pasos.
@@ -10,8 +10,6 @@
 export function createControls(sectionEls) {
   /** @type {{ index: number, list: HTMLElement, items: HTMLElement[] }[]} */
   const lists = [];
-  /** @type {{ index: number, el: HTMLElement }[]} */
-  const captions = [];
   /** @type {HTMLElement[]} */
   const buttons = [];
   sectionEls.forEach((section, index) => {
@@ -19,9 +17,6 @@ export function createControls(sectionEls) {
     if (list instanceof HTMLElement) {
       const items = [...list.children].filter((el) => el instanceof HTMLElement);
       lists.push({ index, list, items });
-    }
-    for (const cap of section.querySelectorAll('[data-cloud-caption]')) {
-      if (cap instanceof HTMLElement) captions.push({ index, el: cap });
     }
     for (const button of section.querySelectorAll('[data-cycle-pause]')) {
       if (button instanceof HTMLElement) buttons.push(button);
@@ -34,7 +29,6 @@ export function createControls(sectionEls) {
   let lastStep = -1;
   let lastRest = false;
   let lastHint = 0;
-  let lastCaption = false;
 
   /** @param {boolean} next */
   function setPressed(next) {
@@ -58,23 +52,12 @@ export function createControls(sectionEls) {
     }
   }
 
-  /** @param {boolean} visible */
-  function setCaption(visible) {
-    if (lastCaption === visible) return;
-    lastCaption = visible;
-    for (const cap of captions) {
-      if (visible) cap.el.setAttribute('data-visible', '');
-      else cap.el.removeAttribute('data-visible');
-    }
-  }
-
   function clear() {
     lastIndex = -1;
     lastStep = -1;
     lastRest = false;
     lastHint = 0;
     clearMarks();
-    setCaption(false);
   }
 
   return {
@@ -95,17 +78,6 @@ export function createControls(sectionEls) {
       } else if (step >= 0 && step < entry.items.length) {
         entry.items[step].setAttribute('data-active', 'true');
       }
-    },
-
-    /** @param {boolean} visible */
-    setCaption,
-
-    /** @param {number} index @param {number} x @param {number} y */
-    setCaptionPos(index, x, y) {
-      const cap = captions.find((candidate) => candidate.index === index);
-      if (!cap) return;
-      cap.el.style.setProperty('--cap-x', `${x}px`);
-      cap.el.style.setProperty('--cap-y', `${y}px`);
     },
 
     isPaused() {

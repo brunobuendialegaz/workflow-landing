@@ -162,7 +162,7 @@ test('Path2D + evenodd conservan los huecos de opencode y los ojos de Claude Cod
 test.describe('con reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('de inicio: nubes pintadas, «Coordina» visible, figura fija y cuatro tarjetas sin pausa', async ({ page }) => {
+  test('de inicio: nubes pintadas, figura fija y cuatro tarjetas sin pausa', async ({ page }) => {
     const errors = trackErrors(page);
     await page.setViewportSize({ width: 390, height: 700 });
     await page.goto('./?debug=1#relay');
@@ -187,13 +187,8 @@ test.describe('con reduced motion', () => {
     }
     expect(new Set(info.map((item) => item.top)).size).toBe(4);
     await expect(page.locator('#relay h2')).toBeVisible();
-    const caption = page.locator('#relay [data-cloud-caption]');
-    await expect(caption).toHaveText('Coordina');
-    await expect(caption).toHaveAttribute('data-visible', '');
-    await expect(caption).toHaveCSS('opacity', '1');
-
     await page.evaluate(() => {
-      for (const el of document.querySelectorAll('.scene-text, .brand, .scene-index, .debug-hud, .cloud-caption')) {
+      for (const el of document.querySelectorAll('.scene-text, .brand, .scene-index, .debug-hud')) {
         if (el instanceof HTMLElement) el.style.visibility = 'hidden';
       }
     });
@@ -228,36 +223,25 @@ test('reduced motion en caliente quita y recupera los pasos y la pausa', async (
   expect(errors).toEqual([]);
 });
 
-test('?debug=1&t=5#relay muestra «Coordina» y t=1 lo oculta', async ({ page }) => {
-  await page.goto('./?debug=1&t=5#relay');
-  await expect(page.locator('html')).toHaveAttribute('data-cloud-ready', 'true');
-  await expect(page.locator('#relay [data-cloud-caption]')).toHaveAttribute('data-visible', '');
-  await page.goto('./?debug=1&t=1#relay');
-  await expect(page.locator('html')).toHaveAttribute('data-cloud-ready', 'true');
-  await expect(page.locator('#relay [data-cloud-caption]')).not.toHaveAttribute('data-visible', '');
-});
-
-test('?nowebgl=1#relay: sin pasos, sin pausa, sin «Coordina» y los cuatro textos legibles', async ({ page }) => {
+test('?nowebgl=1#relay: sin pasos, sin pausa, y los cuatro textos legibles', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./?nowebgl=1#relay');
   const html = page.locator('html');
   await expect(html).not.toHaveClass(/is-stepped/);
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.locator('#relay [data-cycle-pause]')).toBeHidden();
-  await expect(page.locator('#relay [data-cloud-caption]')).toBeHidden();
   await expect(page.locator('#relay [data-cycle-steps] li')).toHaveCount(4);
   await expect(page.locator('#relay h2')).toHaveText('Quien critica nunca es quien planificó.');
   expect(await cardOpacities(page)).toEqual(['1', '1', '1', '1']);
   expect(errors).toEqual([]);
 });
 
-test('webglcontextlost en relay deja los cuatro pasos visibles y sin pausa ni rótulo', async ({ page }) => {
+test('webglcontextlost en relay deja los cuatro pasos visibles y sin pausa', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./?debug=1&t=5#relay');
   const html = page.locator('html');
   const pause = page.locator('#relay [data-cycle-pause]');
   await expect(page.locator('html')).toHaveAttribute('data-cloud-ready', 'true');
-  await expect(page.locator('#relay [data-cloud-caption]')).toHaveAttribute('data-visible', '');
   await page.evaluate(() => {
     const canvas = document.querySelector('canvas.stage-canvas');
     const gl = canvas instanceof HTMLCanvasElement ? canvas.getContext('webgl2') : null;
@@ -268,7 +252,6 @@ test('webglcontextlost en relay deja los cuatro pasos visibles y sin pausa ni r�
   await expect(html).not.toHaveClass(/has-canvas/);
   await expect(html).not.toHaveClass(/is-stepped/);
   await expect(pause).toBeHidden();
-  await expect(page.locator('#relay [data-cloud-caption]')).toBeHidden();
   await expect(page.locator('#relay [data-cycle-steps] li[data-active]')).toHaveCount(0);
   await expect.poll(() => cardOpacities(page)).toEqual(['1', '1', '1', '1']);
   expect(errors).toEqual([]);

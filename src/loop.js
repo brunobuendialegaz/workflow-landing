@@ -1,11 +1,11 @@
-import { MAX_POINTS, mixFrame, captionPosition } from './engine/frame.js';
+import { MAX_POINTS, mixFrame } from './engine/frame.js';
 import { resizeCanvas } from './engine/gl.js';
 import { mixPalette } from './engine/palette.js';
 import { isNarrowLayout } from './engine/sky-arc.js';
 import { layoutChart, mixChart } from './engine/sky-chart.js';
 import { cycleState, cloudTransition } from './steps/cycle.js';
 import { measureLayout } from './ui/measure.js';
-import { cloudClip, captionClear } from './ui/cloud-clip.js';
+import { cloudClip } from './ui/cloud-clip.js';
 
 /**
  * @typedef {object} LoopOptions
@@ -25,8 +25,6 @@ import { cloudClip, captionClear } from './ui/cloud-clip.js';
  * @property {() => boolean} isPaused
  * @property {(index: number) => void} onSettle
  * @property {(sceneIndex: number, step: number, rest: boolean, hintStep: number) => void} onCycle
- * @property {(visible: boolean) => void} onCaption
- * @property {(index: number, x: number, y: number) => void} onCaptionPos
  * @property {number | null} [debugTime]
  * @property {(now: number, count: number, form: number) => void} onFrame
  * @property {(count: number, form: number) => void} onStatic
@@ -38,7 +36,7 @@ import { cloudClip, captionClear } from './ui/cloud-clip.js';
  */
 export function createLoop({
   gl, canvas, root, renderer, sectionEls, stepper, view, pointer, palettes, maxLums, scenes,
-  getMotion, isStepped, isPaused, onSettle, onCycle, onCaption, onCaptionPos, debugTime = null,
+  getMotion, isStepped, isPaused, onSettle, onCycle, debugTime = null,
   onFrame, onStatic,
 }) {
   /** @type {import('./engine/frame.js').Frame[]} */ let frames = [];
@@ -65,10 +63,6 @@ export function createLoop({
     narrow = isNarrowLayout(viewWidth, viewHeight);
     charts = scenes.map((s, i) =>
       s.skyChart ? layoutChart(s.skyChart, measured.skySlots[i], viewSize, narrow) : null);
-    if (cloudIndex >= 0) {
-      const cap = captionPosition(frames[cloudIndex], viewSize, getMotion() === 0);
-      onCaptionPos(cloudIndex, cap.x, cap.y);
-    }
   }
 
   /** @returns {import('./engine/renderer.js').RenderState} */
@@ -95,10 +89,6 @@ export function createLoop({
       ready: renderer.isCloudFormsReady(), startAlpha: cloudStartAlpha,
     });
     if (toHas) cloudStartAlpha = ct.formsAlpha;
-    let showCaption = ct.formsAlpha > 0.5 && Boolean(cycle && (cycle.reduced || cycle.solo > 0.55));
-    const scrolls = sectionEls[cloudIndex]?.hasAttribute('data-scrollable');
-    if (((motion === 0 && narrow) || scrolls) && !captionClear(sectionEls, cloudIndex)) showCaption = false;
-    onCaption(showCaption);
     if (stepped) {
       onCycle(snap.textScene, cycle ? cycle.step : -1, cycle ? cycle.rest : true,
         cycle ? cycle.hintStep : 0);

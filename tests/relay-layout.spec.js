@@ -74,7 +74,7 @@ async function contrastUnderText(page, size) {
     const text = document.querySelector('#relay .scene-text');
     if (!text) throw new Error('Falta .scene-text');
     const r = text.getBoundingClientRect();
-    for (const el of document.querySelectorAll('.scene-text, .brand, .scene-index, .debug-hud, .cloud-caption')) {
+    for (const el of document.querySelectorAll('.scene-text, .brand, .scene-index, .debug-hud')) {
       if (el instanceof HTMLElement) el.style.visibility = 'hidden';
     }
     return { x: r.left, y: r.top, width: r.width, height: r.height };
@@ -152,10 +152,9 @@ test('encaje de relay en siete tamaños: sin solapes ni desbordes, logo legible 
   test.setTimeout(120000);
   for (const size of SIZES) {
     await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto(`./?debug=1&t=6&size=${size.width}#relay`);
+    await page.goto(`./?debug=1&t=6.5&size=${size.width}#relay`);
     await expect(page.locator('html')).toHaveAttribute('data-busy', 'false');
     await expect(page.locator('html')).toHaveAttribute('data-cloud-ready', 'true');
-    await expect(page.locator('#relay [data-cloud-caption]')).toHaveAttribute('data-visible', '', { timeout: 20000 });
     await page.waitForTimeout(650);
     const info = await page.evaluate(() => {
       const rect = (el) => {
@@ -163,7 +162,6 @@ test('encaje de relay en siete tamaños: sin solapes ni desbordes, logo legible 
         return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
       };
       const section = document.querySelector('#relay');
-      const caption = section.querySelector('[data-cloud-caption]');
       const li = [...section.querySelectorAll('[data-cycle-steps] li')];
       return {
         view: { width: innerWidth, height: innerHeight },
@@ -171,7 +169,6 @@ test('encaje de relay en siete tamaños: sin solapes ni desbordes, logo legible 
         text: rect(section.querySelector('.scene-text')),
         brand: rect(document.querySelector('.brand')),
         bar: rect(document.querySelector('[data-scene-index]')),
-        caption: caption ? { ...rect(caption), visible: caption.hasAttribute('data-visible') } : null,
         actions: rect(section.querySelector('.scene-actions')),
         scroll: { w: section.scrollWidth, cw: section.clientWidth, h: section.scrollHeight, ch: section.clientHeight },
         cards: li.map((item) => ({
@@ -194,13 +191,6 @@ test('encaje de relay en siete tamaños: sin solapes ni desbordes, logo legible 
       expect(info.scroll.h, `alto ${label}`).toBeLessThanOrEqual(info.scroll.ch + 1);
       expect(info.actions.bottom, `acciones sobre la barra ${label}`).toBeLessThanOrEqual(info.bar.top + 0.5);
     }
-    expect(info.caption?.visible, `rótulo visible ${label}`).toBe(true);
-    if (info.caption) {
-      expect(overlaps(info.caption, info.text), `rótulo y texto ${label}`).toBe(false);
-      expect(overlaps(info.caption, info.brand), `rótulo y marca ${label}`).toBe(false);
-      expect(overlaps(info.caption, info.bar), `rótulo y barra ${label}`).toBe(false);
-    }
-
     const visible = info.cards.filter((card) => card.opacity > 0.05);
     expect(visible.length, `tarjetas visibles ${label}`).toBe(size.four ? 4 : 1);
     expect(info.cards.filter((card) => card.active).length, `activa ${label}`).toBe(1);
@@ -235,11 +225,11 @@ test('encaje de relay en siete tamaños: sin solapes ni desbordes, logo legible 
   }
 });
 
-test('contraste real bajo el texto con eclipse (t=3.75) y con paso y «Coordina» (t=6)', async ({ page }) => {
+test('contraste real bajo el texto con eclipse (t=4.3) y con paso (t=6.5)', async ({ page }) => {
   test.setTimeout(180000);
   for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 700 }]) {
     await page.setViewportSize(size);
-    for (const time of [3.75, 6]) {
+    for (const time of [4.3, 6.5]) {
       await page.goto(`./?debug=1&t=${time}&w=${size.width}#relay`);
       await waitCloud(page);
       await contrastUnderText(page, size);
@@ -247,7 +237,7 @@ test('contraste real bajo el texto con eclipse (t=3.75) y con paso y «Coordina�
   }
 });
 
-test('con poco movimiento los logos de las nubes miden al menos 40 px y el rótulo no pisa el texto', async ({ page }) => {
+test('con poco movimiento los logos de las nubes miden al menos 40 px', async ({ page }) => {
   test.setTimeout(120000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const sizes = [[390, 700], [360, 640], [320, 568], [375, 560], [600, 500]];
@@ -261,11 +251,9 @@ test('con poco movimiento los logos de las nubes miden al menos 40 px y el rótu
         return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
       };
       const section = document.querySelector('#relay');
-      const caption = section.querySelector('[data-cloud-caption]');
       return {
         figure: rect(section.querySelector('[data-figure]')),
         text: rect(section.querySelector('.scene-text')),
-        caption: caption ? { ...rect(caption), visible: caption.hasAttribute('data-visible') } : null,
         scroll: { w: section.scrollWidth, cw: section.clientWidth },
       };
     });
@@ -278,8 +266,6 @@ test('con poco movimiento los logos de las nubes miden al menos 40 px y el rótu
     );
     const unit = (fitted.scale[0] * width) / 2;
     expect(0.608 * unit, `nube reducida ${label}`).toBeGreaterThanOrEqual(40);
-    expect(info.caption?.visible, `rótulo visible ${label}`).toBe(true);
-    expect(overlaps(info.caption, info.text), `rótulo y texto ${label}`).toBe(false);
     expect(info.scroll.w, `ancho ${label}`).toBeLessThanOrEqual(info.scroll.cw + 1);
   }
 });

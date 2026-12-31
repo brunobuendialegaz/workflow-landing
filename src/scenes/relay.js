@@ -3,7 +3,7 @@ import { LOGOS } from './relay-logos.js';
 
 // Duración en segundos de cada paso (Planificar, Criticar, Escribir, Revisar).
 // Reto: cambia estos números para dar más o menos tiempo a cada paso.
-export const STEP_DURATIONS = [2.25, 2.25, 2.25, 2.25];
+export const STEP_DURATIONS = [3.2, 3.2, 3.2, 3.2];
 
 /**
  * Esfera solar compacta de partículas: `count` puntos barajados (x, y, z, tono).
@@ -47,9 +47,9 @@ const relay = {
   cycle: {
     ids: ['planner', 'critic', 'writer', 'reviewer'],
     gatherDuration: 2.4,
-    mergeDuration: 1.5,
+    mergeDuration: 2.2,
     stepDurations: STEP_DURATIONS,
-    splitDuration: 2.1,
+    splitDuration: 3,
   },
 };
 export default relay;

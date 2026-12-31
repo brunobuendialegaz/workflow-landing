@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frame, captionPosition, isSmallView, MAX_POINTS, MOBILE_POINTS } from '../src/engine/frame.js';
+import { frame, isSmallView, MAX_POINTS, MOBILE_POINTS } from '../src/engine/frame.js';
 
 const BOX = { x: 0, y: 0, width: 400, height: 300 };
 
@@ -34,10 +34,5 @@ describe('isSmallView y frame en los límites', () => {
     expect(cy - 0.92 * unit).toBeGreaterThanOrEqual(box.y);
     expect(cy + 0.92 * unit).toBeLessThanOrEqual(box.y + box.height);
     expect(unit).toBeLessThanOrEqual(340);
-    const cap = captionPosition(fitted, view, false);
-    const capReduced = captionPosition(fitted, view, true);
-    expect(Number.isFinite(cap.x) && Number.isFinite(cap.y)).toBe(true);
-    expect(cap.x).toBeLessThan(capReduced.x);
-    expect(cap.y).toBeGreaterThan(capReduced.y);
   });
 });

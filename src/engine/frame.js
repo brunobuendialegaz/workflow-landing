@@ -51,21 +51,6 @@ export function frame(box, view, anchor = null) {
 }
 
 /**
- * Posición en px del rótulo «Coordina», bajo Claude Code.
- * @param {Frame} fitted
- * @param {ViewSize} view
- * @param {boolean} reduced
- * @returns {{ x: number, y: number }}
- */
-export function captionPosition(fitted, view, reduced) {
-  const qx = reduced ? 0 : -0.72;
-  const qy = reduced ? -0.44 : -0.76;
-  const xNdc = fitted.offset[0] + qx * fitted.scale[0];
-  const yNdc = fitted.offset[1] + qy * fitted.scale[1];
-  return { x: ((xNdc + 1) * view.width) / 2, y: ((1 - yNdc) * view.height) / 2 };
-}
-
-/**
  * Mezcla dos encajes; el número de puntos sale del primero.
  * @param {Frame} a
  * @param {Frame} b

@@ -1,5 +1,8 @@
 // Máquina pura del ciclo de una escena: sin DOM ni reloj.
 
+// Segundos que tarda una forma en convertirse en la siguiente (menos si el paso es muy corto).
+const MORPH = 1.4;
+
 /** @param {number} a @param {number} b @param {number} x @returns {number} */
 function smoothstep(a, b, x) {
   if (a === b) return x < a ? 0 : 1;
@@ -11,7 +14,7 @@ function smoothstep(a, b, x) {
 const sane = (v) => Math.max(0.05, Number(v) || 0.05);
 
 /**
- * Estado del ciclo en un instante (guion de 15 s: recoger, fundir, pasos y separar).
+ * Estado del ciclo en un instante (recoger, fundir, pasos y separar).
  * @param {number} time
  * @param {{ ids: readonly string[], gatherDuration: number, mergeDuration: number, stepDurations: readonly number[], splitDuration: number }} config
  * @param {boolean} reduced
@@ -56,8 +59,8 @@ export function cycleState(time, config, reduced) {
   if (u < stepTotal) {
     let i = 0;
     while (i < count - 1 && u >= steps[i]) u -= steps[i++];
-    const solo = i === 0 ? smoothstep(0, Math.min(0.55, steps[0] * 0.45), u) : 1;
-    const morph = Math.min(0.5, steps[i] * 0.35);
+    const solo = i === 0 ? smoothstep(0, Math.min(MORPH, steps[0] * 0.45), u) : 1;
+    const morph = Math.min(MORPH, steps[i] * 0.45);
     return {
       ...base, step: i, rest: false, hintStep: i, phase: 'step', merge: 1, solo,
       shapeA: i === 0 ? 0 : i - 1, shapeB: i,

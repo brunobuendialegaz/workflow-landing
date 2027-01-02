@@ -1,15 +1,13 @@
 # Progreso
 
 ## Estado
-Publicado hasta la 09e, con media mañana más blanca y el mediodía con borde suave y en movimiento.
-Falta medir los fps en la Iris Xe con el ajuste final.
-https://brunobuendialegaz.github.io/workflow-landing/
+Publicado hasta la 09e, con media mañana más blanca y el mediodía con borde suave y en movimiento. Falta medir los fps en la Iris Xe con el ajuste final: https://brunobuendialegaz.github.io/workflow-landing/
 
 ## Hecho
-- 00–09 (publicado): motor WebGL2, las seis escenas, barra, páginas, pausa, móvil y Pages.
-- 09b y 09c: cielo del día y primer plano por franja. 09e: las dos Osas en la noche.
+- 00–09 (publicado): motor WebGL2, las seis escenas, barra, páginas, pausa, móvil y Pages. 09b y 09c: cielo del día y primer plano por franja. 09e: las dos Osas en la noche.
 - 09d: el relevo en nubes al sol, vuelta de unos 20 s y sin rótulo; fuera la constelación y la luz viva.
-  79 + 46 pruebas, JS 29,5 KB y 60 fps de sobra en la Iris Xe.
+  79 + 47 pruebas, JS 29,5 KB y 60 fps de sobra en la Iris Xe.
+- Revisión general y arreglos (sin push): montaje en pausa, arranque fallido, barra táctil de 44 px.
 - Marca y GitHub arriba a la derecha (`page.links`); con «Más información», abren pestaña nueva.
 
 ## Decisiones

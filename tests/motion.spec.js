@@ -79,8 +79,43 @@ test('la pausa sigue al cambiar de escena y se quita al volver a pulsar', async 
   expect(errors).toEqual([]);
 });
 
+test('en pausa, el montaje inicial termina y la forma queda en 1', async ({ page }) => {
+  test.setTimeout(180000);
+  const errors = trackErrors(page);
+  // El bucle topa dt a 0,05 s: hacen falta al menos 52 fotogramas, lentos con render por software.
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.addInitScript(() => {
+    const w = /** @type {any} */ (window);
+    w.__formLoc = null;
+    w.__form = null;
+    const getLocation = WebGL2RenderingContext.prototype.getUniformLocation;
+    WebGL2RenderingContext.prototype.getUniformLocation = function (program, name) {
+      const location = getLocation.call(this, program, name);
+      if (name === 'uForm') w.__formLoc = location;
+      return location;
+    };
+    const uniform1f = WebGL2RenderingContext.prototype.uniform1f;
+    WebGL2RenderingContext.prototype.uniform1f = function (location, value) {
+      if (location !== null && location === w.__formLoc) w.__form = value;
+      return uniform1f.call(this, location, value);
+    };
+  });
+  await page.goto('./#laptop');
+  const pause = page.locator('#laptop [data-cycle-pause]');
+  await expect(pause).toBeVisible();
+  await pause.click();
+  await expect(pause).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => /** @type {number | null} */ (window).__form)).not.toBeNull();
+  const atPause = await page.evaluate(() => /** @type {number} */ (window).__form);
+  expect(atPause, 'el montaje debe seguir a medias al pausar').toBeLessThan(1);
+  await expect
+    .poll(() => page.evaluate(() => /** @type {number} */ (window).__form), { timeout: 120000 })
+    .toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test('en pausa, laptop se queda quieta de verdad', async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(180000);
   const errors = trackErrors(page);
   await page.setViewportSize({ width: 390, height: 700 });
   await page.goto('./#laptop');
@@ -101,7 +136,7 @@ test('en pausa, laptop se queda quieta de verdad', async ({ page }) => {
         settled = next;
         return same;
       },
-      { timeout: 30000 }
+      { timeout: 120000 }
     )
     .toBe(true);
   await page.waitForTimeout(1000);

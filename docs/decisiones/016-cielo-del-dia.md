@@ -21,6 +21,7 @@ igual. El color no contaba el paso del día y en móvil el mar pasaba entre las 
 - Mediodía: las partículas vuelan al sol, de él nacen cuatro nubes con la forma de cada modelo, se
   funden sin desaparecer y tapan el sol (sombra, borde de luz y rayos). Se desprende una parte pequeña
   (Claude Code, que coordina) y el resto toma la forma de cada paso. **La vuelta dura 15 segundos.**
+Nota: desde la decisión 019 dura unos 20 segundos.
 
 Para que el texto se lea sobre cielos claros, el cielo se oscurece en un degradado desde el lado del
 texto. La demo no lo tenía. Se exige un contraste de **3:1 y no el 4,5 recomendado (AA)**: se prefiere

@@ -98,3 +98,27 @@ test('móvil y apaisado: las seis escenas caben, no se solapan y los botones que
   }
   expect(errors).toEqual([]);
 });
+
+test.describe('barra táctil', () => {
+  test.use({ hasTouch: true });
+
+  test('los enlaces de la barra miden 44 px de alto en vertical y apaisado', async ({ page }) => {
+    test.setTimeout(120000);
+    const errors = trackErrors(page);
+    for (const { width, height } of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`./?debug=1&size=${width}x${height}#laptop`);
+      await expect(page.locator('html')).toHaveAttribute('data-busy', 'false');
+      const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+      expect(coarse, `puntero táctil en ${width}×${height}`).toBe(true);
+      const heights = await page.evaluate(() =>
+        [...document.querySelectorAll('.index-link')].map((el) => el.getBoundingClientRect().height)
+      );
+      expect(heights.length, `enlaces en ${width}×${height}`).toBeGreaterThan(0);
+      for (const h of heights) {
+        expect(h, `alto de enlace en ${width}×${height}`).toBeGreaterThanOrEqual(43.5);
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+});

@@ -185,7 +185,7 @@ toque ─▶ se va el texto ─▶ una figura fluye hasta la otra mientras cambi
 ```
 Es como una `transition` de CSS que dispara un cambio de clase: el gesto solo la arranca y la duración
 la pone `TIMING` en `steps/transition.js`. Cada punto recorre su tramo a su hora y con su desvío, que
-calcula `cloud.vert.glsl` (`DRIFT_STRENGTH` dice cuánto). Mientras dura se ignoran más gestos. La escena queda en la
+calcula `cloud.vert.glsl` (`DRIFT_STRENGTH`, en `layers/cloud.js`, dice cuánto). Mientras dura se ignoran más gestos. La escena queda en la
 dirección (`#summary`), así que recargar o compartir el enlace abre la misma (decisión
 [010](decisiones/010-un-toque-una-transicion.md)). Si un texto no cabe en la pantalla, el gesto primero
 lo desplaza y después cambia de escena. Con zoom de pellizco los gestos son del navegador.
@@ -297,7 +297,7 @@ El texto es visible por defecto: solo se atenúa o anima cuando el motor ya ha a
 | JavaScript | menos de 35 KB comprimido |
 | Puntos | 12–16 mil en portátil, 4–6 mil en móvil (la figura: 14 000 y 5 000; en mediodía asentado 0, porque las nubes son SDF) |
 | Resolución | `devicePixelRatio` máximo 1,5 |
-| Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta. El quad de nubes ocupa ~20 % de la pantalla sin rayos y casi toda con ellos; hace 7 octavas de ruido como máximo |
+| Fotogramas | 60 por segundo en una Intel Iris Xe; no se dibuja si la pestaña está oculta. El quad de nubes ocupa ~20 % de la pantalla sin rayos y casi toda con ellos; la nube hace 9 octavas de ruido y los rayos 3 más (`n` = 1 octava, `fbm2` = 2) |
 
 Se mide con `?debug=1` (fotogramas, puntos y forma que se ve: 0 portátil, 1 sobre, 2 puente, 3 mediodía, 4 candado, 5 constelación) y la
 pestaña Performance del navegador. `?debug=1&t=<seg>` fija el instante del ciclo de mediodía y `?nowebgl=1` simula el fallo.

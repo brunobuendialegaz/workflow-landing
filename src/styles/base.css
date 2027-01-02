@@ -6,6 +6,7 @@
 
 html {
   min-height: 100%;
+  color-scheme: dark;
   /* Color de reserva por si el navegador no entiende el degradado. */
   background-color: var(--sky-top);
   background-image:

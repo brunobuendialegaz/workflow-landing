@@ -71,8 +71,8 @@ html:has(.scene[data-scrollable]) .scene-index::before {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   padding: 0 0.25rem;
   border-radius: var(--radius);
   color: var(--ink);
@@ -180,5 +180,13 @@ html:has(.scene[data-scrollable]) .scene-index::before {
     clip: auto;
     clip-path: none;
     white-space: nowrap;
+  }
+}
+
+/* Móvil apaisado: con el dedo vuelve el área táctil aunque entren los nombres. */
+@media (min-width: 40rem) and (pointer: coarse) {
+  .index-link,
+  .index-empty {
+    min-height: 2.75rem;
   }
 }

@@ -66,16 +66,16 @@ import { createForeground } from './layers/foreground.js';
  * @param {{ immediate?: boolean, onReady?: () => void }} [cloudOpts]
  */
 export function createRenderer(gl, poses, cloudForms = null, cloudOpts = {}) {
+  // Las nubes de mediodía van al final porque arrancan un cálculo asíncrono: si otra capa
+  // lanza durante el arranque, nadie lo cancelaría. El orden de dibujo no cambia.
+  const sky = createSky(gl);
+  const stars = createStars(gl);
+  const skyChart = createSkyChart(gl);
+  const sea = createSea(gl);
+  const cloud = createCloud(gl, poses);
+  const foreground = createForeground(gl);
   const forms = createCloudForms(gl, cloudForms, cloudOpts);
-  const layers = [
-    createSky(gl),
-    createStars(gl),
-    createSkyChart(gl),
-    createSea(gl),
-    forms,
-    createCloud(gl, poses),
-    createForeground(gl),
-  ];
+  const layers = [sky, stars, skyChart, sea, forms, cloud, foreground];
   return {
     /** @param {RenderState} state */
     draw(state) {

@@ -1,7 +1,5 @@
 // Fases de una transición en segundos. Un gesto lanza la animación completa.
 export const TIMING = { textOut: 0.3, morph: 2, textIn: 0.45 };
-// Cuánto se alejan las partículas de su camino recto. 0 = van directas.
-export const DRIFT_STRENGTH = 1;
 
 const MORPH_START = TIMING.textOut * 0.5;
 const MORPH_END = MORPH_START + TIMING.morph;

@@ -44,7 +44,6 @@ export function createLoop({
   /** @type {(import('./scenes/index.js').SkyChart | null)[]} */ let charts = [];
   let bar = 0, narrow = false, viewWidth = 0, viewHeight = 0, ready = false, raf = 0, lastTs = 0, time = 0;
   let cycleTime = debugTime ?? 0, lastScene = -1, cloudStartAlpha = 0, count = MAX_POINTS, forma = 0, dpr = 1, aspect = 1;
-  const cloudIndex = scenes.findIndex((s) => s.cloudForms);
   const sunAnchors = scenes.map((s) => (s.cloudForms ? s.sky.sun.x : null));
   let assembly = debugTime !== null || getMotion() === 0 ? 1 : 0;
   /** @type {number[]} */
@@ -140,10 +139,8 @@ export function createLoop({
     const snap = stepper.snapshot();
     if (wasBusy && !snap.busy) onSettle(snap.to);
     if (!paused) time += dt;
-    // El montaje inicial no se queda a medias: avanza también durante una transición pedida
-    // y al terminar estando en pausa se da por completo.
-    if (!paused || snap.busy) assembly = Math.min(1, assembly + dt / 2.6);
-    if (wasBusy && !snap.busy && paused) assembly = 1;
+    // El montaje inicial sigue hasta el final aunque se pause: solo `time` y `cycleTime` se congelan.
+    assembly = Math.min(1, assembly + dt / 2.6);
     if (!snap.busy && snap.to !== lastScene) {
       cycleTime = debugTime ?? 0; lastScene = snap.to;
     } else if (debugTime === null && !paused && !snap.busy && assembly >= 1 && scenes[snap.to].cycle) {

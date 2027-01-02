@@ -1,7 +1,9 @@
 import vertSrc from '../shaders/cloud.vert.glsl?raw';
 import fragSrc from '../shaders/point.frag.glsl?raw';
 import { createProgram } from '../gl.js';
-import { DRIFT_STRENGTH } from '../../steps/transition.js';
+
+// Cuánto se alejan las partículas de su camino recto. 0 = van directas.
+const DRIFT_STRENGTH = 1;
 
 /** @typedef {import('../renderer.js').Layer} Layer */
 /** @typedef {import('../renderer.js').RenderState} RenderState */

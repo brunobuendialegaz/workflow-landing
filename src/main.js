@@ -153,6 +153,10 @@ function start() {
       if (stepped) startStep(() => stepper.goTo(sceneFromHash(sceneIds, location.hash)));
     };
     const relayout = () => loop?.layout();
+    if (motion !== 0) enterSteps(initialScene);
+    loop.layout();
+    if (motion !== 0) loop.start();
+    else onScroll();
     const observer = new ResizeObserver(relayout);
     observer.observe(canvas);
     for (const el of [...sectionEls, ...figureEls]) observer.observe(el);
@@ -163,10 +167,6 @@ function start() {
     mq.addEventListener('change', onMotionChange);
     window.visualViewport?.addEventListener('resize', syncZoom);
     syncZoom();
-    if (motion !== 0) enterSteps(initialScene);
-    loop.layout();
-    if (motion !== 0) loop.start();
-    else onScroll();
 
     // Si la gráfica se pierde, nos quedamos en el degradado CSS hasta recargar.
     canvas.addEventListener('webglcontextlost', () => {
@@ -188,10 +188,11 @@ function start() {
       fallback();
     });
   } catch (error) {
+    loop?.stop(); loop = null;
     leaveSteps(sceneFromHash(sceneIds, location.hash));
     input.destroy(); controls.destroy(); view.destroy(); pointer.destroy(); renderer?.destroy();
     canvas.remove();
-    root.classList.remove('has-canvas');
+    root.classList.remove('has-canvas'); root.removeAttribute('data-cloud-ready');
     console.warn(error instanceof Error ? error.message : error);
     fallback();
   }
